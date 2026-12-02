@@ -16,6 +16,36 @@ alter table public.businesses add column if not exists open_time time not null d
 alter table public.businesses add column if not exists close_time time not null default '18:00';
 alter table public.businesses add column if not exists slot_minutes integer not null default 30;
 
+-- Horario por día (opcional). Si existe, manda sobre open_time/close_time. Formato:
+-- {"1": {"open": "09:00", "close": "19:00", "break_start": "12:00", "break_end": "13:00"}, "6": {"open": "08:00", "close": "14:00"}}
+-- Solo aparecen los días que abre (1 = lunes ... 7 = domingo). El descanso es opcional.
+-- open_days, open_time y close_time se siguen guardando como resumen (días, primera apertura y último cierre).
+alter table public.businesses add column if not exists week_hours jsonb;
+
+-- ¿Está abierto el negocio en ese día y hora según su horario por día?
+create or replace function public.week_hours_allow(p_week jsonb, p_date date, p_time time)
+returns boolean
+language sql
+immutable
+as $fn$
+  select case
+    when p_week is null then true
+    when p_week -> extract(isodow from p_date)::int::text is null then false
+    else (
+      with d as (select p_week -> extract(isodow from p_date)::int::text as day)
+      select p_time >= (day ->> open)::time
+        and p_time < (day ->> close)::time
+        and not (
+          coalesce(day ->> break_start, ) <> 
+          and coalesce(day ->> break_end, ) <> 
+          and p_time >= (day ->> break_start)::time
+          and p_time < (day ->> break_end)::time
+        )
+      from d
+    )
+  end;
+$fn$;
+
 alter table public.businesses drop constraint if exists businesses_hours_check;
 alter table public.businesses add constraint businesses_hours_check check (
   close_time > open_time
@@ -128,6 +158,7 @@ with check (
       and extract(isodow from requested_date)::smallint = any (b.open_days)
       and requested_time >= b.open_time
       and requested_time < b.close_time
+      and public.week_hours_allow(b.week_hours, requested_date, requested_time)
   )
   and (
     service_id is null

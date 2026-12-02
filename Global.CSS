@@ -230,6 +230,21 @@ h1, h2, h3, .font-display {
 .day-toggle input:checked + span { background: var(--malecon); border-color: var(--malecon); color: #fff; }
 .day-toggle input:focus-visible + span { outline: 3px solid var(--mango); outline-offset: 2px; }
 
+
+/* Horario por día en el panel */
+.day-row { border-radius: 18px; background: var(--cal, #F4F6FF); padding: 0.75rem; }
+.day-row.is-closed .day-open-only { display: none; }
+.day-row:not(.is-closed) .day-closed-only { display: none; }
+.field.field-time { width: 6.9rem; padding: 0.45rem 0.55rem; border-radius: 12px; }
+@media (max-width: 480px) { .field.field-time { width: 6.25rem; } }
+
+/* Acciones de cada servicio */
+.service-action { display: inline-flex; align-items: center; gap: 0.4rem; border: 2px solid #D5D9F2; border-radius: 999px; background: #fff; padding: 0.3rem 0.8rem; font-size: 0.85rem; font-weight: 700; color: var(--ink); transition: border-color .15s, color .15s; }
+.service-action:hover { border-color: var(--malecon); color: var(--malecon); }
+.service-action-danger { color: #A3182B; }
+.service-action-danger:hover { border-color: var(--guayaba); color: #A3182B; background: #FFE4E8; }
+.service-action:disabled { opacity: 0.5; cursor: wait; }
+
 /* Opciones que se tocan: servicios, días y horas de la página de reservas */
 .choice { position: relative; display: block; cursor: pointer; }
 .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }

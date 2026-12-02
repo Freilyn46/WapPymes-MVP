@@ -75,19 +75,39 @@
   }
 
   async function getSession() {
-    if (!window.supabaseClient) init();
+    if (!window.supabaseClient) {
+      try {
+        init();
+      } catch (error) {
+        return null;
+      }
+    }
     const { data: { session }, error } = await window.supabaseClient.auth.getSession();
     if (error) return null;
     return session;
   }
 
   async function getUser() {
-    if (!window.supabaseClient) init();
-    return await window.supabaseClient.auth.getUser();
+    if (!window.supabaseClient) {
+      try {
+        init();
+      } catch (error) {
+        return null;
+      }
+    }
+    const { data: { user }, error } = await window.supabaseClient.auth.getUser();
+    if (error) return null;
+    return user;
   }
 
   async function getCurrentUser() {
-    if (!window.supabaseClient) init();
+    if (!window.supabaseClient) {
+      try {
+        init();
+      } catch (error) {
+        return null;
+      }
+    }
 
     const { data: { session }, error: sessionError } = await window.supabaseClient.auth.getSession();
     if (sessionError || !session) return null;
@@ -97,15 +117,32 @@
     return user;
   }
 
-  const BUSINESS_COLUMNS = 'id, owner_id, slug_url, name, whatsapp_phone, business_description, open_days, open_time, close_time, slot_minutes, created_at';
+  const LEGACY_COLUMNS = 'id, owner_id, slug_url, name, whatsapp_phone, business_description, open_days, open_time, close_time, slot_minutes, created_at';
+  const PUBLIC_LEGACY_COLUMNS = 'id, slug_url, name, whatsapp_phone, business_description, open_days, open_time, close_time, slot_minutes';
+  // week_hours (horario por día) existe solo si ya se ejecutó la versión nueva de supabase-schema.sql.
+  // Mientras no exista, todo sigue funcionando con el horario general.
+  let weekHoursSupported = true;
+  const withWeek = (columns) => (weekHoursSupported ? `${columns}, week_hours` : columns);
+  const missingWeekHours = (error) => Boolean(error) && (error.code === '42703' || error.code === 'PGRST204' || /week_hours/.test(error.message || ''));
 
-  async function saveHours(businessId, { open_days, open_time, close_time, slot_minutes }) {
+  // Ejecuta la consulta; si la columna week_hours no existe, repite sin ella.
+  async function tryWeekHours(run) {
+    const result = await run();
+    if (weekHoursSupported && missingWeekHours(result.error)) {
+      weekHoursSupported = false;
+      return await run();
+    }
+    return result;
+  }
+
+  async function saveHours(businessId, { open_days, open_time, close_time, slot_minutes, week_hours }) {
     if (!window.supabaseClient) init();
-    return await window.supabaseClient
+    const result = await tryWeekHours(() => window.supabaseClient
       .from('businesses')
-      .update({ open_days, open_time, close_time, slot_minutes })
+      .update(weekHoursSupported ? { open_days, open_time, close_time, slot_minutes, week_hours } : { open_days, open_time, close_time, slot_minutes })
       .eq('id', businessId)
-      .select(BUSINESS_COLUMNS);
+      .select(withWeek(LEGACY_COLUMNS)));
+    return { ...result, perDaySaved: weekHoursSupported };
   }
 
   async function getTakenSlots(businessId, date) {
@@ -117,12 +154,12 @@
 
   async function getOwnBusiness(owner_id) {
     if (!window.supabaseClient) init();
-    const { data, error } = await window.supabaseClient
+    const { data, error } = await tryWeekHours(() => window.supabaseClient
       .from('businesses')
-      .select(BUSINESS_COLUMNS)
+      .select(withWeek(LEGACY_COLUMNS))
       .eq('owner_id', owner_id)
       .order('created_at', { ascending: true })
-      .limit(1);
+      .limit(1));
     return { data: data?.[0] || null, error };
   }
 
@@ -137,16 +174,16 @@
     const query = existing
       ? window.supabaseClient.from('businesses').update(fields).eq('id', existing.id)
       : window.supabaseClient.from('businesses').insert([{ ...fields, owner_id }]);
-    return await query.select(BUSINESS_COLUMNS);
+    return await tryWeekHours(() => query.select(withWeek(LEGACY_COLUMNS)));
   }
 
   async function getBusinessBySlug(slug_url) {
     if (!window.supabaseClient) init();
-    return await window.supabaseClient
+    return await tryWeekHours(() => window.supabaseClient
       .from('businesses')
-      .select('id, slug_url, name, whatsapp_phone, business_description, open_days, open_time, close_time, slot_minutes')
+      .select(withWeek(PUBLIC_LEGACY_COLUMNS))
       .eq('slug_url', slug_url)
-      .maybeSingle();
+      .maybeSingle());
   }
 
   async function getServices(businessId) {
@@ -157,6 +194,11 @@
       .eq('business_id', businessId)
       .eq('active', true)
       .order('created_at', { ascending: true });
+  }
+
+  async function updateService(id, fields) {
+    if (!window.supabaseClient) init();
+    return await window.supabaseClient.from('services').update(fields).eq('id', id).select('*');
   }
 
   async function createBooking(booking) {
@@ -182,6 +224,7 @@
     getTakenSlots,
     getBusinessBySlug,
     getServices,
+    updateService,
     createBooking
   };
 })();

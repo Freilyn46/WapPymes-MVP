@@ -96,24 +96,54 @@
     return sorted.map((day) => DAY_NAMES[day]).join(', ');
   }
 
+  const cleanTime = (value) => (value ? String(value).slice(0, 5) : '');
+
+  // Horario de cada día: { 1: { open, close, breakStart, breakEnd }, ... }. Solo los días que abre.
+  // Usa week_hours si el negocio lo tiene; si no, el horario general (mismo para todos los días).
   function getBusinessHours(business) {
-    return {
-      days: Array.isArray(business?.open_days) && business.open_days.length ? business.open_days.map(Number) : [1, 2, 3, 4, 5, 6],
-      open: String(business?.open_time || '09:00').slice(0, 5),
-      close: String(business?.close_time || '18:00').slice(0, 5),
-      step: Number(business?.slot_minutes) || 30
-    };
+    const step = Number(business?.slot_minutes) || 30;
+    const week = {};
+    const perDay = business?.week_hours && typeof business.week_hours === 'object' ? business.week_hours : null;
+    if (perDay && Object.keys(perDay).length) {
+      Object.entries(perDay).forEach(([day, hours]) => {
+        if (!hours?.open || !hours?.close) return;
+        week[Number(day)] = { open: cleanTime(hours.open), close: cleanTime(hours.close), breakStart: cleanTime(hours.break_start), breakEnd: cleanTime(hours.break_end) };
+      });
+    } else {
+      const days = Array.isArray(business?.open_days) && business.open_days.length ? business.open_days.map(Number) : [1, 2, 3, 4, 5, 6];
+      const open = cleanTime(business?.open_time) || '09:00';
+      const close = cleanTime(business?.close_time) || '18:00';
+      days.forEach((day) => { week[day] = { open, close, breakStart: '', breakEnd: '' }; });
+    }
+    return { step, week, days: Object.keys(week).map(Number).sort((x, y) => x - y) };
+  }
+
+  // "Atiende lun a vie, de 9:00 a. m. a 7:00 p. m.; sáb, de 8:00 a. m. a 2:00 p. m."
+  function describeHours(hours) {
+    const groups = [];
+    hours.days.forEach((day) => {
+      const { open, close } = hours.week[day];
+      const group = groups.find((item) => item.open === open && item.close === close);
+      if (group) group.days.push(day); else groups.push({ open, close, days: [day] });
+    });
+    if (!groups.length) return 'Por ahora no tiene horario de atención.';
+    const text = `Atiende ${groups.map((group) => `${describeDays(group.days)}, de ${formatTime12(group.open)} a ${formatTime12(group.close)}`).join('; ')}`;
+    return text.endsWith('.') ? text : `${text}.`;
   }
 
   function buildSlots(hours, date, taken = []) {
-    if (!hours.days.includes(isoDay(date))) return [];
+    const day = hours.week[isoDay(date)];
+    if (!day) return [];
     const now = new Date();
     const isToday = date === localDateString(now);
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const breakStart = day.breakStart && day.breakEnd ? toMinutes(day.breakStart) : null;
+    const breakEnd = breakStart !== null ? toMinutes(day.breakEnd) : null;
     const slots = [];
-    for (let minute = toMinutes(hours.open); minute < toMinutes(hours.close); minute += hours.step) {
+    for (let minute = toMinutes(day.open); minute < toMinutes(day.close); minute += hours.step) {
       const time = fromMinutes(minute);
       if (isToday && minute <= nowMinutes) continue;
+      if (breakStart !== null && minute >= breakStart && minute < breakEnd) continue;
       if (taken.includes(time)) continue;
       slots.push(time);
     }
@@ -464,8 +494,7 @@
       document.title = `Reserva en ${business.name || 'tu negocio'} | WapPymes`;
       document.getElementById('businessName').textContent = business.name || 'Mi negocio';
       const hours = getBusinessHours(business);
-      let scheduleText = `Atiende ${describeDays(hours.days)}, de ${formatTime12(hours.open)} a ${formatTime12(hours.close)}`;
-      if (!scheduleText.endsWith('.')) scheduleText += '.';
+      const scheduleText = describeHours(hours);
       document.getElementById('businessMeta').textContent = business.business_description
         ? `${business.business_description} ${scheduleText}`
         : `${scheduleText} Elige tu servicio y una hora libre.`;

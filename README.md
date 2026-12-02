@@ -100,3 +100,6 @@ de Supabase y configurar sus secretos. La guía completa está en
    El enlace del correo debe abrirse en el mismo navegador donde se pidió.
 2. **Reservas en vivo:** ejecuta de nuevo `supabase-schema.sql` en el *SQL Editor*. El último bloque añade la tabla
    `bookings` a la publicación `supabase_realtime`. Sin ese paso el panel sigue funcionando y revisa las reservas cada minuto.
+3. **Horario por día y descansos:** ejecuta de nuevo `supabase-schema.sql` (es seguro repetirlo). Añade la columna
+   `week_hours` y la regla que impide reservar fuera del horario de cada día o durante un descanso. Sin este paso el
+   panel guarda un solo horario general y lo avisa.

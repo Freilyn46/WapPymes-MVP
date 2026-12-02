@@ -1,5 +1,5 @@
 (function () {
-  const state = { user: null, business: null, services: [], bookings: [], pinned: new Map(), bookingTab: null, publicUrl: null };
+  const state = { user: null, business: null, services: [], editingServiceId: null, bookings: [], pinned: new Map(), bookingTab: null, publicUrl: null };
   const $ = (id) => document.getElementById(id);
   const REMEMBERED_EMAIL_KEY = 'wappymes.rememberedEmail';
 
@@ -30,6 +30,7 @@
     container.querySelectorAll('[data-preset]:not([disabled])').forEach((button) => {
       button.addEventListener('click', () => {
         const preset = SERVICE_PRESETS[Number(button.dataset.preset)];
+        if (state.editingServiceId !== null) stopServiceEdit();
         $('serviceName').value = preset.name;
         $('serviceDescription').value = preset.description;
         $('servicePrice').value = preset.price;
@@ -121,14 +122,112 @@
     return `Hola, ${name}. Recibimos tu solicitud de reserva en ${business}${service} para el ${when}. Te confirmamos en breve.`;
   }
 
-  function renderHours(business) {
+  // ---- Horario: cada día con su apertura, cierre y un descanso opcional ----
+  const DAYS = [
+    { n: 1, short: 'Lun', long: 'lunes' }, { n: 2, short: 'Mar', long: 'martes' }, { n: 3, short: 'Mié', long: 'miércoles' },
+    { n: 4, short: 'Jue', long: 'jueves' }, { n: 5, short: 'Vie', long: 'viernes' }, { n: 6, short: 'Sáb', long: 'sábado' },
+    { n: 7, short: 'Dom', long: 'domingo' }
+  ];
+  const hhmm = (value) => (value ? String(value).slice(0, 5) : '');
+
+  // Lee el horario guardado: week_hours si existe; si no, el horario general para los días marcados.
+  function weekFromBusiness(business) {
+    const week = {};
+    const perDay = business?.week_hours && typeof business.week_hours === 'object' ? business.week_hours : null;
+    if (perDay && Object.keys(perDay).length) {
+      Object.entries(perDay).forEach(([day, hours]) => {
+        week[Number(day)] = { open: hhmm(hours.open), close: hhmm(hours.close), break_start: hhmm(hours.break_start), break_end: hhmm(hours.break_end) };
+      });
+      return week;
+    }
     const days = Array.isArray(business?.open_days) ? business.open_days.map(Number) : [1, 2, 3, 4, 5, 6];
-    document.querySelectorAll('#openDays input').forEach((input) => {
-      input.checked = days.includes(Number(input.value));
-    });
-    $('openTime').value = String(business?.open_time || '09:00').slice(0, 5);
-    $('closeTime').value = String(business?.close_time || '18:00').slice(0, 5);
+    days.forEach((day) => { week[day] = { open: hhmm(business?.open_time) || '09:00', close: hhmm(business?.close_time) || '18:00', break_start: '', break_end: '' }; });
+    return week;
+  }
+
+  function renderHours(business) {
+    const week = weekFromBusiness(business);
+    const first = week[Object.keys(week)[0]] || { open: '09:00', close: '18:00' };
+    $('weekHours').innerHTML = DAYS.map((day) => {
+      const hours = week[day.n];
+      const open = Boolean(hours);
+      const values = hours || { open: first.open, close: first.close, break_start: '', break_end: '' };
+      const hasBreak = Boolean(open && values.break_start && values.break_end);
+      return `
+      <div class="day-row ${open ? '' : 'is-closed'}" data-day="${day.n}">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <label class="day-toggle"><input type="checkbox" data-role="open" ${open ? 'checked' : ''}><span class="w-[4.25rem]">${day.short}</span></label>
+          <div class="day-open-only flex items-center gap-2">
+            <input type="time" data-role="from" value="${values.open}" class="field field-time" aria-label="El ${day.long} abre a las">
+            <span class="text-sm text-ink-soft">a</span>
+            <input type="time" data-role="to" value="${values.close}" class="field field-time" aria-label="El ${day.long} cierra a las">
+          </div>
+          <span class="day-closed-only text-sm font-semibold text-ink-faint">Cerrado</span>
+        </div>
+        <div class="day-open-only mt-2">
+          <button type="button" data-role="addBreak" class="${hasBreak ? 'hidden' : ''} text-sm font-semibold text-malecon hover:underline"><i class="fa-solid fa-mug-hot"></i> Agregar descanso</button>
+          <div data-role="breakFields" class="${hasBreak ? '' : 'hidden'} flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span class="basis-full font-semibold sm:basis-auto"><i class="fa-solid fa-mug-hot text-ink-faint"></i> Descanso</span>
+            <input type="time" data-role="breakStart" value="${values.break_start || ''}" class="field field-time" aria-label="Descanso del ${day.long} desde">
+            <span class="text-ink-soft">a</span>
+            <input type="time" data-role="breakEnd" value="${values.break_end || ''}" class="field field-time" aria-label="Descanso del ${day.long} hasta">
+            <button type="button" data-role="removeBreak" class="grid h-8 w-8 place-items-center rounded-full text-[#A3182B] hover:bg-guayaba-soft" aria-label="Quitar el descanso del ${day.long}"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
     $('slotMinutes').value = String(business?.slot_minutes || 30);
+  }
+
+  function setBreak(row, show) {
+    row.querySelector('[data-role="breakFields"]').classList.toggle('hidden', !show);
+    row.querySelector('[data-role="addBreak"]').classList.toggle('hidden', show);
+    if (!show) {
+      row.querySelector('[data-role="breakStart"]').value = '';
+      row.querySelector('[data-role="breakEnd"]').value = '';
+    }
+  }
+
+  function readRow(row) {
+    const get = (role) => row.querySelector(`[data-role="${role}"]`).value;
+    const withBreak = !row.querySelector('[data-role="breakFields"]').classList.contains('hidden');
+    return { open: get('from'), close: get('to'), break_start: withBreak ? get('breakStart') : '', break_end: withBreak ? get('breakEnd') : '' };
+  }
+
+  // Devuelve { week } o { error } con un mensaje que nombra el día con problemas.
+  function readWeek() {
+    const week = {};
+    for (const row of document.querySelectorAll('#weekHours .day-row')) {
+      if (!row.querySelector('[data-role="open"]').checked) continue;
+      const day = DAYS.find((item) => item.n === Number(row.dataset.day));
+      const hours = readRow(row);
+      if (!hours.open || !hours.close || hours.close <= hours.open) return { error: `Revisa el ${day.long}: la hora de cierre debe ser después de la de apertura.` };
+      const someBreak = hours.break_start || hours.break_end;
+      if (someBreak) {
+        if (!hours.break_start || !hours.break_end || hours.break_end <= hours.break_start) return { error: `Revisa el descanso del ${day.long}: debe terminar después de empezar.` };
+        if (hours.break_start <= hours.open || hours.break_end >= hours.close) return { error: `El descanso del ${day.long} debe quedar dentro del horario (${to12h(hours.open)} a ${to12h(hours.close)}).` };
+      }
+      week[day.n] = someBreak ? hours : { open: hours.open, close: hours.close };
+    }
+    if (!Object.keys(week).length) return { error: 'Abre al menos un día de la semana.' };
+    return { week };
+  }
+
+  function copyFirstDay() {
+    const rows = [...document.querySelectorAll('#weekHours .day-row')];
+    const source = rows.find((row) => row.querySelector('[data-role="open"]').checked);
+    if (!source) return showStatus('Abre primero al menos un día.', true);
+    const hours = readRow(source);
+    const targets = rows.filter((row) => row !== source && row.querySelector('[data-role="open"]').checked);
+    targets.forEach((row) => {
+      row.querySelector('[data-role="from"]').value = hours.open;
+      row.querySelector('[data-role="to"]').value = hours.close;
+      setBreak(row, Boolean(hours.break_start && hours.break_end));
+      row.querySelector('[data-role="breakStart"]').value = hours.break_start;
+      row.querySelector('[data-role="breakEnd"]').value = hours.break_end;
+    });
+    const name = DAYS.find((item) => item.n === Number(source.dataset.day)).long;
+    showStatus(targets.length ? `Horario del ${name} copiado a los demás días abiertos. Recuerda guardar.` : 'No hay otros días abiertos para copiar.');
   }
 
   const QR_LOGO = new Image();
@@ -266,6 +365,7 @@
       || String(business.close_time).slice(0, 5) !== '18:00'
       || Number(business.slot_minutes) !== 30
       || (business.open_days || []).join(',') !== '1,2,3,4,5,6'
+      || (business.week_hours && Object.keys(business.week_hours).length > 0)
     );
     const steps = [
       { done: Boolean(business), title: 'Datos del negocio', text: 'Nombre y WhatsApp donde recibes las citas.', target: 'sectionBusiness', action: 'Completar' },
@@ -339,14 +439,29 @@
     state.services = data;
     renderPresets();
     renderGuide();
-    $('servicesList').innerHTML = data.length ? data.map((service) => `
-      <article class="flex items-center justify-between gap-3 rounded-2xl bg-cal p-4">
-        <div><strong>${escapeHtml(service.name)}</strong><p class="mt-0.5 text-sm text-ink-soft">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
-        <button data-delete-service="${service.id}" class="rounded-full px-3 py-1 text-sm font-semibold text-[#A3182B] hover:bg-guayaba-soft">Eliminar</button>
-      </article>`).join('') : emptyState('Aún no tienes servicios. Agrega el primero para que tus clientes puedan elegirlo.');
-    document.querySelectorAll('[data-delete-service]').forEach((button) => {
-      button.addEventListener('click', () => deleteService(button.dataset.deleteService));
-    });
+    loadServicesList();
+  }
+
+  function loadServicesList() {
+    const data = state.services;
+    $('servicesList').innerHTML = data.length ? data.map((service) => {
+      const paused = service.active === false;
+      const editing = String(state.editingServiceId) === String(service.id);
+      const meta = [service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · ');
+      return `
+      <article class="rounded-2xl p-4 ${editing ? 'bg-mango-soft ring-2 ring-mango' : 'bg-cal'}">
+        <div class="${paused ? 'opacity-60' : ''}">
+          <strong>${escapeHtml(service.name)}</strong>
+          ${paused ? '<span class="ml-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-ink-soft">Pausado</span>' : ''}
+          <p class="mt-0.5 text-sm text-ink-soft">${escapeHtml(meta)}</p>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" data-service-action="edit" data-id="${service.id}" class="service-action"><i class="fa-solid fa-pen"></i> Editar</button>
+          <button type="button" data-service-action="toggle" data-id="${service.id}" class="service-action">${paused ? '<i class="fa-solid fa-eye"></i> Mostrar' : '<i class="fa-solid fa-pause"></i> Pausar'}</button>
+          <button type="button" data-service-action="delete" data-id="${service.id}" class="service-action service-action-danger"><i class="fa-regular fa-trash-can"></i> Eliminar</button>
+        </div>
+      </article>`;
+    }).join('') : emptyState('Aún no tienes servicios. Agrega el primero para que tus clientes puedan elegirlo.');
   }
 
   // ---- Reservas: tarjetas agrupadas en pestañas ----
@@ -622,8 +737,49 @@
     renderBookings();
   }
 
+  function startServiceEdit(id) {
+    const service = state.services.find((item) => String(item.id) === String(id));
+    if (!service) return;
+    state.editingServiceId = service.id;
+    $('serviceName').value = service.name || '';
+    $('serviceDescription').value = service.description || '';
+    $('servicePrice').value = service.price ?? '';
+    $('serviceDuration').value = service.duration_minutes ?? '';
+    $('serviceEditingName').textContent = service.name;
+    $('serviceEditing').classList.remove('hidden');
+    $('serviceCancelEdit').classList.remove('hidden');
+    $('serviceSubmit').innerHTML = '<i class="fa-solid fa-check"></i> Guardar cambios';
+    loadServicesList();
+    $('serviceForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => $('serviceName').focus({ preventScroll: true }), 350);
+  }
+
+  function stopServiceEdit() {
+    const wasEditing = state.editingServiceId !== null;
+    state.editingServiceId = null;
+    $('serviceForm').reset();
+    $('serviceEditing').classList.add('hidden');
+    $('serviceCancelEdit').classList.add('hidden');
+    $('serviceSubmit').innerHTML = '<i class="fa-solid fa-plus"></i> Agregar servicio';
+    if (wasEditing) loadServicesList();
+  }
+
+  async function toggleService(id) {
+    const service = state.services.find((item) => String(item.id) === String(id));
+    if (!service) return;
+    const active = service.active === false;
+    const { error } = await window.SB.updateService(service.id, { active });
+    if (error) {
+      console.error(error);
+      return showStatus('No se pudo cambiar el servicio. Inténtalo de nuevo.', true);
+    }
+    await loadServices();
+    showStatus(active ? `«${service.name}» vuelve a aparecer en tu página de reservas.` : `«${service.name}» está en pausa: no aparece en tu página hasta que lo muestres de nuevo.`);
+  }
+
   async function deleteService(id) {
-    if (!confirm('¿Eliminar este servicio?')) return;
+    if (!confirm('¿Eliminar este servicio? Si solo no lo ofreces por un tiempo, mejor usa «Pausar».')) return;
+    if (String(state.editingServiceId) === String(id)) stopServiceEdit();
     const { error } = await window.supabaseClient.from('services').delete().eq('id', id);
     if (error) {
       console.error(error);
@@ -764,25 +920,47 @@
     $('hoursForm').addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!state.business) return showStatus('Primero guarda los datos del negocio.', true);
-      const openDays = [...document.querySelectorAll('#openDays input:checked')].map((input) => Number(input.value));
-      const openTime = $('openTime').value;
-      const closeTime = $('closeTime').value;
-      if (!openDays.length) return showStatus('Marca al menos un día de atención.', true);
-      if (!openTime || !closeTime || closeTime <= openTime) return showStatus('La hora de cierre debe ser después de la hora de apertura.', true);
-      const { data, error } = await window.SB.saveHours(state.business.id, {
-        open_days: openDays,
-        open_time: openTime,
-        close_time: closeTime,
+      const { week, error: invalid } = readWeek();
+      if (invalid) return showStatus(invalid, true);
+      const days = Object.keys(week).map(Number).sort((a, b) => a - b);
+      const opens = days.map((day) => week[day].open).sort();
+      const closes = days.map((day) => week[day].close).sort();
+      const { data, error, perDaySaved } = await window.SB.saveHours(state.business.id, {
+        week_hours: week,
+        open_days: days,
+        open_time: opens[0],
+        close_time: closes[closes.length - 1],
         slot_minutes: Number($('slotMinutes').value)
       });
       if (error) {
         console.error(error);
-        return showStatus('No se pudo guardar el horario. Si acabas de actualizar la app, ejecuta de nuevo supabase-schema.sql en Supabase.', true);
+        return showStatus('No se pudo guardar el horario. Revisa la conexión e inténtalo de nuevo.', true);
       }
       if (data?.[0]) state.business = data[0];
       markSetup('hoursSaved');
+      const allSame = days.every((day) => JSON.stringify(week[day]) === JSON.stringify(week[days[0]]));
+      if (!perDaySaved && !allSame) {
+        return showStatus('Se guardaron los días, pero con un solo horario general. Para horarios distintos por día y descansos, ejecuta de nuevo supabase-schema.sql en Supabase.', true);
+      }
       showStatus('Horario guardado. Tu página ya muestra solo horas dentro de este horario.');
     });
+    $('weekHours').addEventListener('change', (event) => {
+      if (event.target.dataset.role !== 'open') return;
+      event.target.closest('.day-row').classList.toggle('is-closed', !event.target.checked);
+    });
+    $('weekHours').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-role="addBreak"], [data-role="removeBreak"]');
+      if (!button) return;
+      const row = button.closest('.day-row');
+      const adding = button.dataset.role === 'addBreak';
+      setBreak(row, adding);
+      if (adding) {
+        row.querySelector('[data-role="breakStart"]').value = '12:00';
+        row.querySelector('[data-role="breakEnd"]').value = '13:00';
+        row.querySelector('[data-role="breakStart"]').focus();
+      }
+    });
+    $('copyFirstDay').addEventListener('click', copyFirstDay);
     $('downloadQr').addEventListener('click', () => {
       const link = document.createElement('a');
       link.download = `qr-${state.business?.slug_url || 'wappymes'}.png`;
@@ -799,13 +977,31 @@
       if (!name || (duration !== null && (!Number.isInteger(duration) || duration < 1)) || (price !== null && price < 0)) {
         return showStatus('Revisa el nombre, precio y duración del servicio.', true);
       }
-      const { error } = await window.supabaseClient.from('services').insert({ business_id: state.business.id, name, description: $('serviceDescription').value.trim() || null, price, duration_minutes: duration });
-      if (error) return showStatus('No se pudo agregar el servicio. Revisa la conexión y los permisos.', true);
-      event.target.reset();
+      const fields = { name, description: $('serviceDescription').value.trim() || null, price, duration_minutes: duration };
+      const editingId = state.editingServiceId;
+      const { error } = editingId !== null
+        ? await window.SB.updateService(editingId, fields)
+        : await window.supabaseClient.from('services').insert({ business_id: state.business.id, ...fields });
+      if (error) {
+        console.error(error);
+        return showStatus(editingId !== null ? 'No se pudieron guardar los cambios del servicio. Inténtalo de nuevo.' : 'No se pudo agregar el servicio. Revisa la conexión y los permisos.', true);
+      }
+      stopServiceEdit();
       await loadServices();
-      showStatus('Servicio agregado.');
+      showStatus(editingId !== null ? `Cambios guardados en «${name}». Tu página ya muestra el servicio actualizado.` : 'Servicio agregado.');
+    });
+    $('serviceCancelEdit').addEventListener('click', () => stopServiceEdit());
+    $('servicesList').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-service-action]');
+      if (!button) return;
+      const { serviceAction: action, id } = button.dataset;
+      if (action === 'edit') return startServiceEdit(id);
+      button.disabled = true;
+      const run = action === 'toggle' ? toggleService(id) : deleteService(id);
+      run.finally(() => { button.disabled = false; });
     });
     $('copyPublicLink').addEventListener('click', copyPublicLink);
+
     $('sharePublicLinkWa').addEventListener('click', () => markSetup('shared'));
     $('setupSteps').addEventListener('click', (event) => {
       const button = event.target.closest('[data-goto]');
