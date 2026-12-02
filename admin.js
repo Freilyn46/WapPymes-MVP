@@ -24,13 +24,12 @@
 
     if (error) {
       element.textContent = message || 'Ocurrió un error. Inténtalo de nuevo.';
-      element.className = 'mb-6 rounded-xl bg-red-100 p-3 text-sm text-red-800';
+      element.className = 'mb-6 rounded-2xl p-4 text-sm font-semibold status-cancelled border-2';
       return;
     }
 
     element.textContent = message;
-    element.classList.remove('hidden');
-    element.className = 'mb-6 rounded-xl p-3 text-sm bg-emerald-100 text-emerald-700';
+    element.className = 'mb-6 rounded-2xl p-4 text-sm font-semibold status-confirmed border-2';
   }
 
   function authMessage(error) {
@@ -42,6 +41,16 @@
     return 'No se pudo completar la operación. Revisa la configuración y tus datos.';
   }
 
+  function emptyState(message) {
+    return `<p class="rounded-2xl border-2 border-dashed border-malecon-soft p-6 text-center text-sm text-ink-soft">${escapeHtml(message)}</p>`;
+  }
+
+  function formatAppointment(date, time) {
+    if (!date) return 'Sin fecha';
+    const label = new Date(`${date}T00:00:00`).toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric', month: 'short' });
+    return `${label}${time ? `, ${String(time).slice(0, 5)}` : ''}`;
+  }
+
   function formatDate(value) {
     return value ? new Date(value).toLocaleString('es-DO') : 'Sin fecha';
   }
@@ -51,9 +60,9 @@
     if (error) throw error;
     state.business = data;
     if (!data) {
-      $('publicLink').textContent = 'Guarda los datos del negocio para publicar tu página.';
-      $('servicesList').innerHTML = '<p class="text-sm text-slate-500">Guarda primero el negocio para agregar servicios.</p>';
-      $('bookingsList').innerHTML = '<p class="text-sm text-slate-500">Las reservas aparecerán aquí después de publicar el negocio.</p>';
+      $('publicLink').textContent = 'Completa los datos de tu negocio para tener tu enlace de reservas.';
+      $('servicesList').innerHTML = emptyState('Guarda primero los datos del negocio y luego agrega tus servicios.');
+      $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
       return;
     }
     $('businessName').value = data.name || '';
@@ -61,7 +70,15 @@
     $('businessPhone').value = data.whatsapp_phone || '';
     $('businessDescription').value = data.business_description || '';
     const publicUrl = new URL(`business.html?slug=${encodeURIComponent(data.slug_url)}`, window.location.href).toString();
-    $('publicLink').innerHTML = `Página pública: <a class="font-semibold text-emerald-700 hover:underline" href="${publicUrl}" target="_blank" rel="noopener">${publicUrl}</a>`;
+    $('publicLink').innerHTML = `<span class="mr-1">Tu enlace:</span><a class="break-all font-semibold text-malecon hover:underline" href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener">${escapeHtml(publicUrl)}</a> <button type="button" id="copyPublicLink" class="ml-2 rounded-full bg-malecon-soft px-3 py-1 text-xs font-bold text-malecon hover:bg-malecon hover:text-white">Copiar</button>`;
+    $('copyPublicLink').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(publicUrl);
+        $('copyPublicLink').textContent = 'Copiado';
+      } catch (error) {
+        showStatus('No se pudo copiar. Selecciona el enlace y cópialo manualmente.', true);
+      }
+    });
     await Promise.all([loadServices(), loadBookings()]);
   }
 
@@ -71,10 +88,10 @@
       .select('*').eq('business_id', state.business.id).order('created_at');
     if (error) throw error;
     $('servicesList').innerHTML = data.length ? data.map((service) => `
-      <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
-        <div><strong>${escapeHtml(service.name)}</strong><p class="text-xs text-slate-500">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
-        <button data-delete-service="${service.id}" class="text-sm font-semibold text-red-600">Eliminar</button>
-      </article>`).join('') : '<p class="text-sm text-slate-500">Aún no tienes servicios.</p>';
+      <article class="flex items-center justify-between gap-3 rounded-2xl bg-cal p-4">
+        <div><strong>${escapeHtml(service.name)}</strong><p class="mt-0.5 text-sm text-ink-soft">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
+        <button data-delete-service="${service.id}" class="rounded-full px-3 py-1 text-sm font-semibold text-[#A3182B] hover:bg-guayaba-soft">Eliminar</button>
+      </article>`).join('') : emptyState('Aún no tienes servicios. Agrega el primero para que tus clientes puedan elegirlo.');
     document.querySelectorAll('[data-delete-service]').forEach((button) => {
       button.addEventListener('click', () => deleteService(button.dataset.deleteService));
     });
@@ -86,10 +103,18 @@
       .select('id, customer_name, customer_phone, requested_date, requested_time, detail, status, created_at, services(name)')
       .eq('business_id', state.business.id).order('created_at', { ascending: false });
     if (error) throw error;
-    $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[720px] text-left text-sm"><thead><tr class="border-b text-slate-500"><th class="p-3">Cliente</th><th class="p-3">Servicio</th><th class="p-3">Fecha</th><th class="p-3">Estado</th><th class="p-3">Recibida</th></tr></thead><tbody>${data.map((booking) => `
-      <tr class="border-b last:border-0"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong><br><span class="text-xs text-slate-500">${escapeHtml(booking.customer_phone || '')}</span></td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}</td><td class="p-3">${booking.requested_date || '—'} ${booking.requested_time || ''}</td><td class="p-3"><select data-booking-status="${booking.id}" class="rounded-lg border border-slate-300 px-2 py-1"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-slate-500">${formatDate(booking.created_at)}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm text-slate-500">No hay reservas todavía.</p>';
+    const pending = data.filter((booking) => booking.status === 'pending').length;
+    $('bookingSummary').textContent = data.length
+      ? `${pending} pendiente${pending === 1 ? '' : 's'} de ${data.length} reserva${data.length === 1 ? '' : 's'}.`
+      : 'Cambia el estado de cada reserva cuando la confirmes o la canceles.';
+    $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[680px] text-left text-sm"><thead><tr class="text-ink-faint"><th class="px-3 pb-3 font-semibold">Cliente</th><th class="px-3 pb-3 font-semibold">Servicio</th><th class="px-3 pb-3 font-semibold">Cita</th><th class="px-3 pb-3 font-semibold">Estado</th><th class="px-3 pb-3 font-semibold">Recibida</th></tr></thead><tbody>${data.map((booking) => `
+      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
     document.querySelectorAll('[data-booking-status]').forEach((select) => {
-      select.addEventListener('change', () => updateBookingStatus(select.dataset.bookingStatus, select.value));
+      select.addEventListener('change', async () => {
+        select.className = select.className.replace(/status-\w+/, `status-${select.value}`);
+        await updateBookingStatus(select.dataset.bookingStatus, select.value);
+        await loadBookings().catch((error) => console.error(error));
+      });
     });
   }
 
@@ -129,6 +154,7 @@
       $('authView').classList.add('hidden');
       $('panelView').classList.remove('hidden');
       $('userEmail').textContent = user.email;
+      $('signOut').classList.remove('hidden');
       await loadBusiness();
       showStatus(state.business ? 'Sesión restaurada. Tu panel está listo.' : 'Sesión restaurada. Completa los datos de tu negocio para comenzar.');
     } catch (error) {

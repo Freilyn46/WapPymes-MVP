@@ -41,7 +41,7 @@ jobs:
           npm run setup:env
           test -s app-config.js
           mkdir _site
-          cp index.html business.html admin.html main.js admin.js supabase.js app-config.js Global.CSS _site/
+          cp index.html business.html admin.html main.js admin.js supabase.js app-config.js Global.CSS theme.js _site/
           touch _site/.nojekyll
           test -s _site/app-config.js
           find _site -maxdepth 2 -type f -print
