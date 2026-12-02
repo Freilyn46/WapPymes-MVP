@@ -229,6 +229,43 @@ h1, h2, h3, .font-display {
 .day-toggle input:checked + span { background: var(--malecon); border-color: var(--malecon); color: #fff; }
 .day-toggle input:focus-visible + span { outline: 3px solid var(--mango); outline-offset: 2px; }
 
+/* Opciones que se tocan: servicios, días y horas de la página de reservas */
+.choice { position: relative; display: block; cursor: pointer; }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice-body {
+  display: block;
+  height: 100%;
+  border: 2px solid #D5D9F2;
+  border-radius: 16px;
+  background: #fff;
+  padding: 0.75rem 1rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.choice:hover .choice-body { border-color: var(--malecon); }
+.choice input:checked + .choice-body {
+  border-color: var(--malecon);
+  background: #E6E9FF;
+  box-shadow: 0 0 0 3px rgba(34, 52, 214, 0.15);
+}
+.choice input:focus-visible + .choice-body { outline: 3px solid var(--mango); outline-offset: 2px; }
+
+/* Pasos numerados del formulario de reserva (se renumeran solos si uno se oculta) */
+.steps { counter-reset: step; }
+.step-title { display: flex; align-items: center; gap: 0.75rem; padding: 0; font-family: 'Unbounded', system-ui, sans-serif; font-weight: 700; font-size: 1.05rem; }
+.step-title::before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--mango);
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
 /* Estados de reserva */
 .status-pending { background: #FFF3CC; color: #7A5200; border-color: #FFD666; }
 .status-confirmed { background: #E3F5E8; color: #0A6E31; border-color: #8FD6A8; }
