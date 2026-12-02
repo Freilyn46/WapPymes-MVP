@@ -66,12 +66,29 @@
     return user;
   }
 
+  async function getOwnBusiness(owner_id) {
+    if (!window.supabaseClient) init();
+    const { data, error } = await window.supabaseClient
+      .from('businesses')
+      .select('id, owner_id, slug_url, name, whatsapp_phone, business_description, created_at')
+      .eq('owner_id', owner_id)
+      .order('created_at', { ascending: true })
+      .limit(1);
+    return { data: data?.[0] || null, error };
+  }
+
+  // Cada dueño tiene un negocio: si ya existe se actualiza (aunque cambie el slug),
+  // si no existe se crea. Un slug ocupado por otro negocio devuelve el código 23505.
   async function saveBusiness({ slug_url, name, whatsapp_phone, owner_id, business_description = null }) {
     if (!window.supabaseClient) init();
-    return await window.supabaseClient
-      .from('businesses')
-      .upsert([{ slug_url, name, whatsapp_phone, owner_id, business_description }], { onConflict: 'slug_url' })
-      .select();
+    const { data: existing, error: lookupError } = await getOwnBusiness(owner_id);
+    if (lookupError) return { data: null, error: lookupError };
+
+    const fields = { slug_url, name, whatsapp_phone, business_description };
+    const query = existing
+      ? window.supabaseClient.from('businesses').update(fields).eq('id', existing.id)
+      : window.supabaseClient.from('businesses').insert([{ ...fields, owner_id }]);
+    return await query.select('id, owner_id, slug_url, name, whatsapp_phone, business_description, created_at');
   }
 
   async function getBusinessBySlug(slug_url) {
@@ -106,6 +123,7 @@
     signOut,
     getUser,
     getCurrentUser,
+    getOwnBusiness,
     saveBusiness,
     getBusinessBySlug,
     getServices,

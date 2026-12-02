@@ -57,10 +57,13 @@ async function supabaseRequest(path: string, init: RequestInit = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(`Supabase request failed: ${response.status}`);
+    const error = new Error(`Supabase request failed: ${response.status}`) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
   }
 
-  return response.status === 204 ? null : response.json();
+  if (response.status === 201 || response.status === 204) return null;
+  return response.json();
 }
 
 async function sendWhatsAppMessage(to: string, body: string) {
@@ -139,21 +142,28 @@ async function createReservation(
     };
   }
 
-  await supabaseRequest("bookings", {
-    method: "POST",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({
-      business_id: business.id,
-      service_id: service.id,
-      customer_name: reservation.customerName,
-      customer_phone: customerPhone,
-      requested_date: reservation.date,
-      requested_time: reservation.time,
-      status: "pending",
-    }),
-  });
+  try {
+    await supabaseRequest("bookings", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        business_id: business.id,
+        service_id: service.id,
+        customer_name: reservation.customerName,
+        customer_phone: customerPhone,
+        requested_date: reservation.date,
+        requested_time: reservation.time,
+        status: "pending",
+      }),
+    });
+  } catch (error) {
+    if ((error as { status?: number }).status === 409) {
+      return { error: "Ese horario ya está reservado. Elige otra fecha u hora y vuelve a intentarlo." };
+    }
+    throw error;
+  }
 
-  return { business, service };
+  return { business, service, reservation };
 }
 
 Deno.serve(async (request) => {
@@ -200,7 +210,7 @@ Deno.serve(async (request) => {
 
     await sendWhatsAppMessage(
       from,
-      `Reserva recibida para ${result.service.name} el ${text.split("|")[2]} a las ${text.split("|")[3]}. ${result.business.name} la confirmará pronto.`,
+      `Reserva recibida para ${result.service.name} el ${result.reservation.date} a las ${result.reservation.time}. ${result.business.name} la confirmará pronto.`,
     );
     return json({ received: true });
   } catch (error) {

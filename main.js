@@ -359,6 +359,10 @@
           owner_id: user.id,
         });
 
+        if (error?.code === '23505') {
+          setStatus(genStatus, `El enlace "${slug}" ya lo usa otro negocio. Elige otro slug.`, true);
+          return;
+        }
         if (error) throw error;
 
         setStatus(genStatus, 'Link guardado en Supabase correctamente.');
@@ -377,7 +381,7 @@
     const form = document.getElementById('businessReservationForm');
     const slug = new URLSearchParams(window.location.search).get('slug');
 
-    if (!form || !slug) {
+    if (!form) {
       return;
     }
 
@@ -385,10 +389,19 @@
       document.getElementById('businessName').textContent = titleText;
       document.getElementById('businessMeta').textContent = metaText;
       document.getElementById('reservationStatus').textContent = statusText;
-      form.querySelectorAll('input, select, button').forEach((control) => {
+      form.querySelectorAll('input, select, textarea, button').forEach((control) => {
         control.disabled = true;
       });
     };
+
+    if (!slug) {
+      setUnavailableState(
+        'Enlace incompleto',
+        'A este enlace le falta el nombre del negocio.',
+        'Solicita al negocio su enlace de reservas completo.'
+      );
+      return;
+    }
 
     try {
       if (!window.SB) {
@@ -416,7 +429,11 @@
 
       serviceSelect.replaceChildren(new Option('Sin servicio específico', ''));
       (services || []).forEach((service) => {
-        const option = new Option(service.name, service.id);
+        const details = [
+          service.price !== null && service.price !== undefined ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '',
+          service.duration_minutes ? `${service.duration_minutes} min` : ''
+        ].filter(Boolean).join(' · ');
+        const option = new Option(details ? `${service.name} (${details})` : service.name, service.id);
         option.dataset.name = service.name;
         serviceSelect.append(option);
       });
@@ -428,6 +445,7 @@
       const orderTimeInput = document.getElementById('orderTime');
       const customerMessageInput = document.getElementById('clientMessage');
       const reservationStatus = document.getElementById('reservationStatus');
+      const submitButton = form.querySelector('button[type="submit"]');
 
       const today = new Date();
       const localDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
@@ -480,34 +498,47 @@
           return;
         }
 
+        if (new Date(`${orderDateInput.value}T${orderTimeInput.value}`) < new Date()) {
+          reservationStatus.textContent = 'Esa fecha y hora ya pasaron. Elige un horario futuro.';
+          return;
+        }
+
         const cleanPhone = normalizePhone(phone);
         if (!isValidWhatsAppPhone(cleanPhone)) {
           reservationStatus.textContent = 'Este negocio no tiene un número de WhatsApp configurado.';
           return;
         }
 
+        if (submitButton) submitButton.disabled = true;
         const whatsappWindow = window.open('about:blank', '_blank');
         reservationStatus.textContent = 'Guardando tu reserva...';
-        const { error: bookingError } = await window.SB.createBooking({
-          business_id: business.id,
-          service_id: selectedService?.id || null,
-          customer_name: customerName,
-          customer_phone: customerPhone,
-          requested_date: orderDateInput.value,
-          requested_time: orderTimeInput.value,
-          detail: message,
-        });
+        let bookingError = null;
+        try {
+          ({ error: bookingError } = await window.SB.createBooking({
+            business_id: business.id,
+            service_id: selectedService?.id || null,
+            customer_name: customerName,
+            customer_phone: customerPhone,
+            requested_date: orderDateInput.value,
+            requested_time: orderTimeInput.value,
+            detail: message,
+          }));
+        } catch (error) {
+          bookingError = error;
+        }
         if (bookingError) {
           console.error(bookingError);
           reservationStatus.textContent = bookingError.code === '23505'
             ? 'Ese horario ya fue reservado. Elige otra hora.'
-            : 'No se pudo guardar la reserva. Inténtalo de nuevo.';
+            : 'No se pudo guardar la reserva. Revisa tu conexión e inténtalo de nuevo.';
           whatsappWindow?.close();
+          if (submitButton) submitButton.disabled = false;
           return;
         }
 
         const encodedMessage = encodeURIComponent(message);
         reservationStatus.textContent = 'Reserva guardada. Abriendo WhatsApp...';
+        if (submitButton) submitButton.disabled = false;
         const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
         if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
         else window.location.href = whatsappUrl;
@@ -518,7 +549,7 @@
       const title = document.getElementById('businessName');
       if (status) status.textContent = 'No pudimos cargar este negocio. Intenta abrir el enlace nuevamente.';
       if (title) title.textContent = 'No se pudo cargar el negocio';
-      form.querySelectorAll('input, select, button').forEach((control) => {
+      form.querySelectorAll('input, select, textarea, button').forEach((control) => {
         control.disabled = true;
       });
     }
