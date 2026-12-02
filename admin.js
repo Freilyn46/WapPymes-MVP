@@ -116,6 +116,25 @@
     ctx.fillText('Escanea con la cámara de tu celular', canvas.width / 2, offsetY + qrSize + 140);
   }
 
+  // Reservas antiguas guardaban el mensaje de WhatsApp completo en `detail`;
+  // de esas solo se muestra la línea "Nota:". Las nuevas guardan solo la nota.
+  function bookingNote(detail) {
+    const text = String(detail || '').trim();
+    if (!text.startsWith('Hola! Quisiera realizar')) return text;
+    const line = text.split('\n').find((item) => item.startsWith('Nota: '));
+    return line ? line.slice('Nota: '.length).trim() : '';
+  }
+
+  // Datos que llegan desde el generador de la portada (?name=&slug=&phone=).
+  // Solo rellenan campos vacíos de un negocio que aún no existe.
+  function applyPrefill() {
+    const params = new URLSearchParams(window.location.search);
+    const fields = { businessName: params.get('name'), businessSlug: params.get('slug'), businessPhone: params.get('phone') };
+    Object.entries(fields).forEach(([id, value]) => {
+      if (value && !$(id).value) $(id).value = value;
+    });
+  }
+
   function emptyState(message) {
     return `<p class="rounded-2xl border-2 border-dashed border-malecon-soft p-6 text-center text-sm text-ink-soft">${escapeHtml(message)}</p>`;
   }
@@ -140,6 +159,7 @@
       $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
       renderHours(null);
       renderQr(null);
+      applyPrefill();
       return;
     }
     $('businessName').value = data.name || '';
@@ -189,7 +209,7 @@
       ? `${pending} pendiente${pending === 1 ? '' : 's'} de ${data.length} reserva${data.length === 1 ? '' : 's'}.`
       : 'Cambia el estado de cada reserva cuando la confirmes o la canceles.';
     $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[780px] text-left text-sm"><thead><tr class="text-ink-faint"><th class="px-3 pb-3 font-semibold">Cliente</th><th class="px-3 pb-3 font-semibold">Servicio</th><th class="px-3 pb-3 font-semibold">Cita</th><th class="px-3 pb-3 font-semibold">Estado</th><th class="px-3 pb-3 font-semibold">Recibida</th><th class="px-3 pb-3 font-semibold"><span class="sr-only">Avisar</span></th></tr></thead><tbody>${data.map((booking) => `
-      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td><td class="p-3">${booking.customer_phone ? `<a class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-wa px-3 py-1.5 text-xs font-bold text-white hover:bg-wa-dark" href="https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}" target="_blank" rel="noopener" title="Abre WhatsApp con un mensaje para el cliente según el estado"><i class="fa-brands fa-whatsapp"></i> Avisar</a>` : ''}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
+      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}${bookingNote(booking.detail) ? `<p class="mt-1 max-w-[16rem] whitespace-pre-line text-xs text-ink-soft"><i class="fa-regular fa-note-sticky"></i> ${escapeHtml(bookingNote(booking.detail))}</p>` : ''}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td><td class="p-3">${booking.customer_phone ? `<a class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-wa px-3 py-1.5 text-xs font-bold text-white hover:bg-wa-dark" href="https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}" target="_blank" rel="noopener" title="Abre WhatsApp con un mensaje para el cliente según el estado"><i class="fa-brands fa-whatsapp"></i> Avisar</a>` : ''}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
     document.querySelectorAll('[data-booking-status]').forEach((select) => {
       select.addEventListener('change', async () => {
         select.className = select.className.replace(/status-\w+/, `status-${select.value}`);
@@ -293,8 +313,8 @@
         const slug = slugify($('businessSlug').value || $('businessName').value);
         const name = $('businessName').value.trim();
         const whatsappPhone = normalizeWhatsAppPhone($('businessPhone').value);
-        if (!slug || !name || !/^1\d{10}$/.test(whatsappPhone)) {
-          showStatus('Completa el nombre, un slug válido y un WhatsApp de 10 dígitos con código de país.', true);
+        if (!slug || !name || !/^\d{11,15}$/.test(whatsappPhone)) {
+          showStatus('Completa el nombre, un enlace válido y tu WhatsApp con código de país (por ejemplo 809 555 1234 o +34 612 345 678).', true);
           return;
         }
         const payload = { owner_id: state.user.id, slug_url: slug, name, whatsapp_phone: whatsappPhone, business_description: $('businessDescription').value.trim() || null };
