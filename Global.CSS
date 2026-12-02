@@ -38,7 +38,8 @@ h1, h2, h3, .font-display {
 
 /* Marca y estructura compartida por todas las páginas */
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'Unbounded', system-ui, sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
-.brand-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.8rem; background: var(--mango); color: var(--ink); font-size: 1.15rem; }
+.brand-mark { flex: none; width: 2.5rem; height: 2.5rem; }
+.brand-accent { color: var(--mango); }
 .site-footer { background: var(--ink); color: rgba(255, 255, 255, 0.6); padding: 1.75rem 0; font-size: 0.875rem; }
 .site-footer .brand { color: #fff; }
 
@@ -264,6 +265,38 @@ h1, h2, h3, .font-display {
   background: var(--mango);
   color: var(--ink);
   font-size: 0.9rem;
+}
+
+/* Pantallas de carga con esqueleto */
+.skeleton {
+  display: block;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #E6E9FF 0%, #F4F6FF 50%, #E6E9FF 100%);
+  background-size: 200% 100%;
+  animation: skeleton 1.2s ease-in-out infinite;
+}
+.skeleton-dark { background: linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.14) 100%); background-size: 200% 100%; }
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.logo-pulse { animation: logo-pulse 1.4s ease-in-out infinite; }
+@keyframes logo-pulse { 50% { transform: scale(0.92); opacity: 0.7; } }
+
+/* Avisos emergentes del panel (reservas nuevas) */
+.toast-stack { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: flex; flex-direction: column; gap: 0.75rem; width: min(22rem, calc(100vw - 2rem)); }
+.toast {
+  display: flex; gap: 0.75rem; align-items: flex-start;
+  padding: 1rem; border-radius: 18px; background: var(--ink); color: #fff;
+  box-shadow: 6px 6px 0 var(--mango);
+  animation: toast-in 0.3s ease-out;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Indicador de conexión en vivo */
+.live-dot { width: 0.6rem; height: 0.6rem; border-radius: 999px; background: #8A91B8; }
+.live-dot.is-live { background: var(--wa); box-shadow: 0 0 0 0 rgba(14, 138, 62, 0.5); animation: live 1.8s infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 8px rgba(14, 138, 62, 0); } 100% { box-shadow: 0 0 0 0 rgba(14, 138, 62, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .logo-pulse, .live-dot.is-live, .toast { animation: none; }
 }
 
 /* Estados de reserva */

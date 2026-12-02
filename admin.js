@@ -95,6 +95,7 @@
     const message = String(error?.message || '').toLowerCase();
     if (message.includes('invalid login credentials')) return 'El correo o la contraseña no son correctos.';
     if (message.includes('email not confirmed')) return 'Confirma tu correo desde el mensaje enviado por Supabase y vuelve a intentarlo.';
+    if (message.includes('only request this after') || message.includes('rate limit')) return 'Ya pediste un enlace hace poco. Espera un minuto y vuelve a intentarlo.';
     if (message.includes('too many requests')) return 'Se alcanzó el límite temporal de intentos. Espera unos minutos y vuelve a intentarlo.';
     if (message.includes('user already registered')) return 'Este correo ya tiene una cuenta. Inicia sesión en lugar de registrarte.';
     return 'No se pudo completar la operación. Revisa la configuración y tus datos.';
@@ -130,6 +131,9 @@
     $('slotMinutes').value = String(business?.slot_minutes || 30);
   }
 
+  const QR_LOGO = new Image();
+  QR_LOGO.src = 'assets/logo-mark.svg';
+
   function renderQr(url, businessName) {
     const canvas = $('qrCanvas');
     const hasQr = Boolean(url && window.qrcode && canvas);
@@ -137,7 +141,8 @@
     $('qrEmpty').classList.toggle('hidden', hasQr);
     if (!hasQr) return;
 
-    const qr = window.qrcode(0, 'M');
+    // Corrección de errores alta (H): el QR se sigue leyendo con el logo tapando el centro.
+    const qr = window.qrcode(0, 'H');
     qr.addData(url);
     qr.make();
     const ctx = canvas.getContext('2d');
@@ -160,6 +165,21 @@
       for (let col = 0; col < count; col += 1) {
         if (qr.isDark(row, col)) ctx.fillRect(offsetX + col * cell, offsetY + row * cell, cell, cell);
       }
+    }
+
+    // Logo en el centro, sobre un recuadro blanco
+    if (QR_LOGO.complete && QR_LOGO.naturalWidth) {
+      const logoSize = Math.round(qrSize * 0.2);
+      const pad = Math.round(logoSize * 0.14);
+      const x = Math.round(offsetX + (qrSize - logoSize) / 2);
+      const y = Math.round(offsetY + (qrSize - logoSize) / 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x - pad, y - pad, logoSize + pad * 2, logoSize + pad * 2, 16) : ctx.rect(x - pad, y - pad, logoSize + pad * 2, logoSize + pad * 2);
+      ctx.fill();
+      ctx.drawImage(QR_LOGO, x, y, logoSize, logoSize);
+    } else {
+      QR_LOGO.addEventListener('load', () => renderQr(url, businessName), { once: true });
     }
 
     ctx.textAlign = 'center';
@@ -308,6 +328,7 @@
     drawQr();
     if (document.fonts?.ready) document.fonts.ready.then(drawQr);
     await Promise.all([loadServices(), loadBookings()]);
+    startLiveBookings();
   }
 
   async function loadServices() {
@@ -436,15 +457,152 @@
       : list.length ? list.map((booking) => bookingCard(booking, state.bookingTab)).join('') : emptyState(tab.empty);
   }
 
-  async function loadBookings() {
+  function bookingsSkeleton() {
+    const row = '<div class="flex gap-4 rounded-2xl border-2 border-cal p-4"><span class="skeleton h-20 w-16 shrink-0 rounded-2xl"></span><div class="flex-1 space-y-2"><span class="skeleton h-5 w-32"></span><span class="skeleton h-4 w-56 max-w-full"></span><span class="skeleton h-4 w-40"></span></div></div>';
+    return row + row;
+  }
+
+  // silent: recarga en segundo plano; las reservas que no estaban se anuncian como nuevas.
+  async function loadBookings({ silent = false } = {}) {
     if (!state.business) return;
+    if (!silent) $('bookingsList').innerHTML = bookingsSkeleton();
     const { data, error } = await window.supabaseClient.from('bookings')
       .select('id, customer_name, customer_phone, requested_date, requested_time, detail, status, created_at, services(name)')
       .eq('business_id', state.business.id).order('created_at', { ascending: false });
     if (error) throw error;
+    const known = new Set(state.bookings.map((booking) => String(booking.id)));
+    const fresh = silent && state.bookingsLoaded ? data.filter((booking) => !known.has(String(booking.id))) : [];
     state.bookings = data;
-    state.pinned.clear();
+    state.bookingsLoaded = true;
+    if (!silent) state.pinned.clear();
     renderBookings();
+    fresh.forEach(announceBooking);
+  }
+
+  // ---- Reservas nuevas en vivo ----
+  const live = { stop: null, poll: null, status: 'connecting', unseen: 0, baseTitle: document.title };
+
+  function setLiveStatus(status) {
+    live.status = status;
+    $('liveDot').classList.toggle('is-live', status === 'live');
+    $('liveText').textContent = { live: 'En vivo', connecting: 'Conectando…', off: 'Se actualiza cada minuto' }[status];
+  }
+
+  function startLiveBookings() {
+    live.stop?.();
+    clearInterval(live.poll);
+    if (!state.business) return;
+    setLiveStatus('connecting');
+    try {
+      live.stop = window.SB.subscribeToBookings(state.business.id, {
+        onChange: handleBookingChange,
+        onStatus: (status) => {
+          if (status === 'SUBSCRIBED') setLiveStatus('live');
+          else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) setLiveStatus('off');
+        }
+      });
+    } catch (error) {
+      console.warn('Sin conexión en vivo:', error);
+      setLiveStatus('off');
+    }
+    // Respaldo: si la conexión en vivo no está activa, revisa cada minuto mientras la pestaña esté abierta.
+    live.poll = setInterval(() => {
+      if (live.status !== 'live' && !document.hidden) loadBookings({ silent: true }).catch((error) => console.warn(error));
+    }, 60000);
+  }
+
+  function handleBookingChange(payload) {
+    const row = payload.new || {};
+    const existing = state.bookings.find((booking) => String(booking.id) === String(row.id ?? payload.old?.id));
+    if (payload.eventType === 'INSERT') {
+      if (existing) return;
+      const service = state.services.find((item) => String(item.id) === String(row.service_id));
+      const booking = { ...row, services: service ? { name: service.name } : null };
+      state.bookings.unshift(booking);
+      renderBookings();
+      announceBooking(booking);
+    } else if (payload.eventType === 'UPDATE' && existing) {
+      Object.assign(existing, row, { services: existing.services });
+      renderBookings();
+    } else if (payload.eventType === 'DELETE' && existing) {
+      state.bookings = state.bookings.filter((booking) => booking !== existing);
+      renderBookings();
+    }
+  }
+
+  function playChime() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      live.audio = live.audio || new AudioContext();
+      const ctx = live.audio;
+      [660, 880].forEach((frequency, index) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = ctx.currentTime + index * 0.16;
+        osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.32);
+      });
+    } catch (error) {
+      // Algunos navegadores bloquean el sonido hasta que el usuario toca la página.
+    }
+  }
+
+  function showToast({ title, body, actionLabel, onAction }) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `
+      <img src="assets/logo-mark.svg" alt="" class="h-10 w-10 shrink-0">
+      <div class="min-w-0 flex-1">
+        <p class="font-display text-sm font-bold text-mango">${escapeHtml(title)}</p>
+        <p class="mt-1 text-sm leading-snug text-white/90">${escapeHtml(body)}</p>
+        ${actionLabel ? `<button type="button" data-toast-action class="mt-2 text-sm font-bold text-white underline">${escapeHtml(actionLabel)}</button>` : ''}
+      </div>
+      <button type="button" data-toast-close class="shrink-0 text-white/60 hover:text-white" aria-label="Cerrar aviso"><i class="fa-solid fa-xmark"></i></button>`;
+    const close = () => toast.remove();
+    toast.querySelector('[data-toast-close]').addEventListener('click', close);
+    toast.querySelector('[data-toast-action]')?.addEventListener('click', () => { onAction?.(); close(); });
+    $('toastStack').append(toast);
+    setTimeout(close, 12000);
+  }
+
+  function announceBooking(booking) {
+    const when = booking.requested_date
+      ? `${dayLabel(booking.requested_date).toLowerCase()} ${new Date(`${booking.requested_date}T00:00:00`).getDate()}, ${to12h(booking.requested_time)}`
+      : 'sin fecha';
+    const body = `${booking.customer_name} · ${booking.services?.name || 'Sin servicio'} · ${when}`;
+    showToast({
+      title: 'Nueva reserva',
+      body,
+      actionLabel: 'Ver reserva',
+      onAction: () => {
+        state.bookingTab = 'pending';
+        renderBookings();
+        $('sectionBookings').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    playChime();
+    if (document.hidden) {
+      live.unseen += 1;
+      document.title = `(${live.unseen}) ${live.baseTitle}`;
+    }
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      try {
+        new Notification('Nueva reserva en WapPymes', { body, icon: 'assets/apple-touch-icon.png', tag: `booking-${booking.id}` });
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+  }
+
+  function updateAlertsButton() {
+    const supported = 'Notification' in window;
+    $('enableAlerts').classList.toggle('hidden', !supported || Notification.permission !== 'default');
   }
 
   async function setBookingStatus(id, status) {
@@ -478,25 +636,60 @@
     return String(value || '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
   }
 
+  // ---- Vistas: cargando, acceso y panel ----
+  function showView(name) {
+    $('loadingView').classList.toggle('hidden', name !== 'loading');
+    $('authView').classList.toggle('hidden', name !== 'auth');
+    $('panelView').classList.toggle('hidden', name !== 'panel');
+  }
+
+  function showAuthPane(name) {
+    ['login', 'forgot', 'reset'].forEach((pane) => $(`${pane}Pane`).classList.toggle('hidden', pane !== name));
+  }
+
+  // Se activa al volver desde el correo de recuperación (admin.html?reset=1 o evento de Supabase).
+  const recovery = { active: new URLSearchParams(window.location.search).get('reset') === '1' };
+
+  function clearResetParam() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('reset');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+
   async function bootPanel() {
     try {
       window.SB.init();
       const { data: { user }, error } = await window.SB.getUser();
       if (error && error.message !== 'Auth session missing!') throw error;
+      if (recovery.active) {
+        showView('auth');
+        if (user) {
+          showAuthPane('reset');
+        } else {
+          recovery.active = false;
+          clearResetParam();
+          showAuthPane('forgot');
+          showStatus('El enlace para cambiar la contraseña caducó o se abrió en otro navegador. Pide uno nuevo.', true);
+        }
+        return;
+      }
       if (!user) {
-        $('authView').classList.remove('hidden');
-        $('panelView').classList.add('hidden');
+        showView('auth');
+        showAuthPane('login');
         return;
       }
       state.user = user;
-      $('authView').classList.add('hidden');
-      $('panelView').classList.remove('hidden');
+      showView('loading');
       $('userEmail').textContent = user.email;
       $('signOut').classList.remove('hidden');
       await loadBusiness();
+      showView('panel'); // el esqueleto se queda hasta tener los datos
+      updateAlertsButton();
       showStatus(state.business ? 'Sesión restaurada. Tu panel está listo.' : 'Sesión restaurada. Completa los datos de tu negocio para comenzar.');
     } catch (error) {
       console.error(error);
+      showView('auth');
+      showAuthPane('login');
       showStatus('El panel estará disponible en breve. Inténtalo de nuevo más tarde.', true);
     }
   }
@@ -649,6 +842,88 @@
         showStatus('No se pudieron actualizar las reservas.', true);
       });
     });
+
+    // Avisos del sistema (con la pestaña en segundo plano)
+    $('enableAlerts').addEventListener('click', async () => {
+      try {
+        const permission = await Notification.requestPermission();
+        updateAlertsButton();
+        if (permission === 'granted') {
+          showToast({ title: 'Avisos activados', body: 'Te avisaremos de cada reserva nueva, aunque estés en otra pestaña.' });
+        }
+      } catch (error) {
+        console.warn(error);
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && live.unseen) {
+        live.unseen = 0;
+        document.title = live.baseTitle;
+      }
+    });
+
+    // Recuperar la contraseña
+    $('forgotLink').addEventListener('click', () => {
+      $('forgotEmail').value = $('authEmail').value.trim();
+      showAuthPane('forgot');
+      $('forgotEmail').focus();
+    });
+    document.querySelectorAll('[data-auth-back]').forEach((button) => {
+      button.addEventListener('click', () => showAuthPane('login'));
+    });
+    $('forgotForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = event.target.querySelector('button');
+      button.disabled = true;
+      try {
+        const { error } = await window.SB.requestPasswordReset($('forgotEmail').value.trim());
+        if (error) throw error;
+        showStatus('Listo. Si ese correo tiene una cuenta, te llegará un enlace en unos minutos. Revisa también la carpeta de spam y ábrelo en este mismo navegador.');
+        showAuthPane('login');
+      } catch (error) {
+        console.error(error);
+        showStatus(authMessage(error), true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    $('resetForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const password = $('newPassword').value;
+      if (password.length < 6) return showStatus('La contraseña debe tener al menos 6 caracteres.', true);
+      if (password !== $('newPasswordRepeat').value) return showStatus('Las dos contraseñas no coinciden.', true);
+      const button = event.target.querySelector('button');
+      button.disabled = true;
+      try {
+        const { error } = await window.SB.updatePassword(password);
+        if (error) throw error;
+        recovery.active = false;
+        clearResetParam();
+        event.target.reset();
+        await bootPanel();
+        showStatus('Contraseña actualizada. Ya estás dentro de tu panel.');
+      } catch (error) {
+        console.error(error);
+        showStatus(String(error?.message || '').toLowerCase().includes('different from the old')
+          ? 'La nueva contraseña debe ser distinta de la anterior.'
+          : authMessage(error), true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    try {
+      window.SB.init();
+      window.SB.onAuthChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          recovery.active = true;
+          showView('auth');
+          showAuthPane('reset');
+        }
+      });
+    } catch (error) {
+      console.error(error); // bootPanel muestra el aviso y el acceso
+    }
     bootPanel();
   });
 })();
