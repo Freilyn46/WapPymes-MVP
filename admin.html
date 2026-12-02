@@ -69,6 +69,26 @@
         </div>
       </div>
 
+      <!-- Enlace de reservas: lo que el dueño comparte con sus clientes -->
+      <section id="linkCard" class="relative hidden overflow-hidden rounded-[28px] bg-malecon p-6 text-white shadow-[8px_8px_0_#FFB800] sm:p-8">
+        <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-malecon-dark"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute bottom-8 right-12 hidden h-14 w-14 rounded-full bg-mango md:block"></div>
+        <div class="relative max-w-3xl">
+          <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white/90 ring-1 ring-white/25"><i class="fa-regular fa-calendar-check"></i> Tu enlace de reservas</p>
+          <h2 class="mt-3 text-2xl font-extrabold leading-tight sm:text-3xl">Compártelo y recibe citas por WhatsApp</h2>
+          <p class="mt-2 text-white/80">Tus clientes abren este enlace, eligen servicio y una hora libre, y te envían la cita a tu WhatsApp.</p>
+          <div class="mt-6 flex items-center gap-3 rounded-2xl bg-white p-2 pl-4 text-ink">
+            <i class="fa-solid fa-link text-malecon"></i>
+            <a id="publicLinkUrl" class="min-w-0 flex-1 truncate font-semibold text-malecon hover:underline" target="_blank" rel="noopener"></a>
+            <button id="copyPublicLink" type="button" class="btn btn-ink shrink-0 px-4 py-2 text-sm"><i class="fa-regular fa-copy"></i> Copiar</button>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <a id="sharePublicLinkWa" class="btn btn-wa px-5 py-2.5 text-sm" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp text-base"></i> Compartir por WhatsApp</a>
+            <a id="openPublicLink" class="btn btn-ghost px-5 py-2.5 text-sm" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver mi página</a>
+          </div>
+        </div>
+      </section>
+
       <!-- Reservas primero: es lo que el dueño revisa cada día -->
       <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-3">

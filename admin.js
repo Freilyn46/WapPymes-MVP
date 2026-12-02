@@ -208,12 +208,38 @@
     return value ? new Date(value).toLocaleString('es-DO') : 'Sin fecha';
   }
 
+  function renderLinkCard(url, businessName) {
+    state.publicUrl = url;
+    $('linkCard').classList.toggle('hidden', !url);
+    $('publicLink').classList.toggle('hidden', Boolean(url));
+    if (!url) return;
+    const link = $('publicLinkUrl');
+    link.href = url;
+    link.textContent = url.replace(/^https?:\/\//, '');
+    link.title = url;
+    $('openPublicLink').href = url;
+    const invitation = `¡Reserva tu cita en ${businessName || 'nuestro negocio'}! Elige tu servicio y una hora libre aquí: ${url}`;
+    $('sharePublicLinkWa').href = `https://wa.me/?text=${encodeURIComponent(invitation)}`;
+  }
+
+  async function copyPublicLink() {
+    const button = $('copyPublicLink');
+    try {
+      await navigator.clipboard.writeText(state.publicUrl);
+      button.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
+      setTimeout(() => { button.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar'; }, 2000);
+    } catch (error) {
+      showStatus('No se pudo copiar. Selecciona el enlace y cópialo manualmente.', true);
+    }
+  }
+
   async function loadBusiness() {
     const { data, error } = await window.SB.getOwnBusiness(state.user.id);
     if (error) throw error;
     state.business = data;
     if (!data) {
       $('publicLink').textContent = 'Completa los datos de tu negocio para tener tu enlace de reservas.';
+      renderLinkCard(null);
       $('servicesList').innerHTML = emptyState('Guarda primero los datos del negocio y luego agrega tus servicios.');
       $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
       renderHours(null);
@@ -228,19 +254,11 @@
     $('businessPhone').value = data.whatsapp_phone || '';
     $('businessDescription').value = data.business_description || '';
     const publicUrl = new URL(`business.html?slug=${encodeURIComponent(data.slug_url)}`, window.location.href).toString();
-    $('publicLink').innerHTML = `<span class="mr-1">Tu enlace:</span><a class="break-all font-semibold text-malecon hover:underline" href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener">${escapeHtml(publicUrl)}</a> <button type="button" id="copyPublicLink" class="ml-2 rounded-full bg-malecon-soft px-3 py-1 text-xs font-bold text-malecon hover:bg-malecon hover:text-white">Copiar</button>`;
+    renderLinkCard(publicUrl, data.name);
     renderHours(data);
     const drawQr = () => renderQr(publicUrl, data.name);
     drawQr();
     if (document.fonts?.ready) document.fonts.ready.then(drawQr);
-    $('copyPublicLink').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(publicUrl);
-        $('copyPublicLink').textContent = 'Copiado';
-      } catch (error) {
-        showStatus('No se pudo copiar. Selecciona el enlace y cópialo manualmente.', true);
-      }
-    });
     await Promise.all([loadServices(), loadBookings()]);
   }
 
@@ -436,6 +454,7 @@
       await loadServices();
       showStatus('Servicio agregado.');
     });
+    $('copyPublicLink').addEventListener('click', copyPublicLink);
     $('addAllPresets').addEventListener('click', () => {
       addAllPresets().catch((error) => {
         console.error(error);
