@@ -107,6 +107,14 @@
 
         <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
           <h2 class="text-xl font-bold">Servicios</h2>
+          <div class="mt-5 rounded-2xl bg-cal p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-bold">Servicios comunes de barbería</p>
+              <button id="addAllPresets" type="button" class="text-sm font-semibold text-malecon hover:underline">Agregar todos</button>
+            </div>
+            <p class="mt-1 text-xs text-ink-soft">Toca uno para rellenar el formulario y ajusta el precio a tu barbería. Los precios son solo una referencia.</p>
+            <div id="servicePresets" class="mt-3 flex flex-wrap gap-2"></div>
+          </div>
           <form id="serviceForm" class="mt-6 space-y-4">
             <div>
               <label for="serviceName" class="label">Nombre del servicio</label>

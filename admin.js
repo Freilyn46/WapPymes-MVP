@@ -1,7 +1,66 @@
 (function () {
-  const state = { user: null, business: null };
+  const state = { user: null, business: null, services: [] };
   const $ = (id) => document.getElementById(id);
   const REMEMBERED_EMAIL_KEY = 'wappymes.rememberedEmail';
+
+  // Servicios habituales de una barbería, con precios de referencia en RD$.
+  // El dueño los ajusta antes de agregarlos.
+  const SERVICE_PRESETS = [
+    { name: 'Corte de cabello', duration: 30, price: 400, description: 'Corte a máquina y tijera, con terminación.' },
+    { name: 'Corte + barba', duration: 45, price: 600, description: 'Corte de cabello y arreglo de barba.' },
+    { name: 'Arreglo de barba', duration: 20, price: 250, description: 'Perfilado y recorte de barba.' },
+    { name: 'Afeitado clásico', duration: 30, price: 350, description: 'Afeitado con navaja y toalla caliente.' },
+    { name: 'Corte de niño', duration: 30, price: 300, description: 'Para niños menores de 12 años.' },
+    { name: 'Cerquillo / delineado', duration: 15, price: 150, description: 'Retoque del contorno sin corte completo.' },
+    { name: 'Diseño o rayitas', duration: 20, price: 200, description: 'Líneas y figuras con navaja.' },
+    { name: 'Cejas', duration: 10, price: 100, description: 'Perfilado de cejas con navaja.' },
+    { name: 'Lavado de cabello', duration: 15, price: 150, description: 'Lavado y masaje capilar.' },
+    { name: 'Tinte de cabello o barba', duration: 45, price: 700, description: 'Color para cubrir canas o cambiar de tono.' }
+  ];
+
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+  function renderPresets() {
+    const container = $('servicePresets');
+    if (!container) return;
+    container.innerHTML = SERVICE_PRESETS.map((preset, index) => {
+      const added = state.services.some((service) => sameName(service.name, preset.name));
+      return `<button type="button" data-preset="${index}" ${added ? 'disabled' : ''} class="rounded-full border-2 px-3 py-1.5 text-sm font-semibold ${added ? 'cursor-default border-wa-soft bg-wa-soft text-wa-dark' : 'border-malecon-soft bg-white text-ink hover:border-malecon hover:text-malecon'}">${added ? '<i class="fa-solid fa-check"></i> ' : ''}${escapeHtml(preset.name)}</button>`;
+    }).join('');
+    container.querySelectorAll('[data-preset]:not([disabled])').forEach((button) => {
+      button.addEventListener('click', () => {
+        const preset = SERVICE_PRESETS[Number(button.dataset.preset)];
+        $('serviceName').value = preset.name;
+        $('serviceDescription').value = preset.description;
+        $('servicePrice').value = preset.price;
+        $('serviceDuration').value = preset.duration;
+        $('servicePrice').focus();
+        $('servicePrice').select();
+      });
+    });
+    const missing = SERVICE_PRESETS.filter((preset) => !state.services.some((service) => sameName(service.name, preset.name)));
+    $('addAllPresets').classList.toggle('hidden', !missing.length);
+  }
+
+  async function addAllPresets() {
+    if (!state.business) return showStatus('Primero guarda los datos del negocio.', true);
+    const missing = SERVICE_PRESETS.filter((preset) => !state.services.some((service) => sameName(service.name, preset.name)));
+    if (!missing.length) return;
+    if (!confirm(`Se agregarán ${missing.length} servicios con precios de referencia. Luego puedes eliminar los que no ofrezcas. ¿Continuar?`)) return;
+    const { error } = await window.supabaseClient.from('services').insert(missing.map((preset) => ({
+      business_id: state.business.id,
+      name: preset.name,
+      description: preset.description,
+      price: preset.price,
+      duration_minutes: preset.duration
+    })));
+    if (error) {
+      console.error(error);
+      return showStatus('No se pudieron agregar los servicios. Revisa la conexión y los permisos.', true);
+    }
+    await loadServices();
+    showStatus(`${missing.length} servicios agregados. Revisa los precios y elimina los que no ofrezcas.`);
+  }
 
   function slugify(value) {
     return String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -159,6 +218,8 @@
       $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
       renderHours(null);
       renderQr(null);
+      state.services = [];
+      renderPresets();
       applyPrefill();
       return;
     }
@@ -188,6 +249,8 @@
     const { data, error } = await window.supabaseClient.from('services')
       .select('*').eq('business_id', state.business.id).order('created_at');
     if (error) throw error;
+    state.services = data;
+    renderPresets();
     $('servicesList').innerHTML = data.length ? data.map((service) => `
       <article class="flex items-center justify-between gap-3 rounded-2xl bg-cal p-4">
         <div><strong>${escapeHtml(service.name)}</strong><p class="mt-0.5 text-sm text-ink-soft">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
@@ -373,6 +436,13 @@
       await loadServices();
       showStatus('Servicio agregado.');
     });
+    $('addAllPresets').addEventListener('click', () => {
+      addAllPresets().catch((error) => {
+        console.error(error);
+        showStatus('No se pudieron agregar los servicios.', true);
+      });
+    });
+    renderPresets();
     $('refreshBookings').addEventListener('click', () => {
       loadBookings().catch((error) => {
         console.error(error);
