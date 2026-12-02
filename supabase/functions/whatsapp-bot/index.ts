@@ -123,10 +123,23 @@ async function createReservation(
   if (!reservation) return null;
 
   const businesses = await supabaseRequest(
-    `businesses?select=id,name,whatsapp_phone&slug_url=eq.${encodeURIComponent(reservation.slug)}&limit=1`,
+    `businesses?select=id,name,whatsapp_phone,open_days,open_time,close_time&slug_url=eq.${encodeURIComponent(reservation.slug)}&limit=1`,
   );
   const business = businesses?.[0];
   if (!business) return { error: "No encontré un negocio con ese slug." };
+
+  // El bot usa la service role (sin RLS), así que valida el horario aquí.
+  const day = new Date(`${reservation.date}T00:00:00Z`).getUTCDay() || 7;
+  const openDays: number[] = (business.open_days ?? [1, 2, 3, 4, 5, 6]).map(Number);
+  const openTime = String(business.open_time ?? "09:00").slice(0, 5);
+  const closeTime = String(business.close_time ?? "18:00").slice(0, 5);
+  const today = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString().slice(0, 10); // America/Santo_Domingo (UTC-4)
+  if (reservation.date < today) {
+    return { error: "Esa fecha ya pasó. Envía una fecha de hoy en adelante." };
+  }
+  if (!openDays.includes(day) || reservation.time < openTime || reservation.time >= closeTime) {
+    return { error: `${business.name} atiende de ${openTime} a ${closeTime}. Elige un día y una hora dentro de ese horario.` };
+  }
 
   const services = await supabaseRequest(
     `services?select=id,name&business_id=eq.${business.id}&active=eq.true`,

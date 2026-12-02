@@ -66,11 +66,29 @@
     return user;
   }
 
+  const BUSINESS_COLUMNS = 'id, owner_id, slug_url, name, whatsapp_phone, business_description, open_days, open_time, close_time, slot_minutes, created_at';
+
+  async function saveHours(businessId, { open_days, open_time, close_time, slot_minutes }) {
+    if (!window.supabaseClient) init();
+    return await window.supabaseClient
+      .from('businesses')
+      .update({ open_days, open_time, close_time, slot_minutes })
+      .eq('id', businessId)
+      .select(BUSINESS_COLUMNS);
+  }
+
+  async function getTakenSlots(businessId, date) {
+    if (!window.supabaseClient) init();
+    const { data, error } = await window.supabaseClient.rpc('get_taken_slots', { p_business_id: businessId, p_date: date });
+    const times = (data || []).map((row) => String(typeof row === 'object' && row !== null ? Object.values(row)[0] : row).slice(0, 5));
+    return { data: times, error };
+  }
+
   async function getOwnBusiness(owner_id) {
     if (!window.supabaseClient) init();
     const { data, error } = await window.supabaseClient
       .from('businesses')
-      .select('id, owner_id, slug_url, name, whatsapp_phone, business_description, created_at')
+      .select(BUSINESS_COLUMNS)
       .eq('owner_id', owner_id)
       .order('created_at', { ascending: true })
       .limit(1);
@@ -88,14 +106,14 @@
     const query = existing
       ? window.supabaseClient.from('businesses').update(fields).eq('id', existing.id)
       : window.supabaseClient.from('businesses').insert([{ ...fields, owner_id }]);
-    return await query.select('id, owner_id, slug_url, name, whatsapp_phone, business_description, created_at');
+    return await query.select(BUSINESS_COLUMNS);
   }
 
   async function getBusinessBySlug(slug_url) {
     if (!window.supabaseClient) init();
     return await window.supabaseClient
       .from('businesses')
-      .select('id, slug_url, name, whatsapp_phone, business_description')
+      .select('id, slug_url, name, whatsapp_phone, business_description, open_days, open_time, close_time, slot_minutes')
       .eq('slug_url', slug_url)
       .maybeSingle();
   }
@@ -125,6 +143,8 @@
     getCurrentUser,
     getOwnBusiness,
     saveBusiness,
+    saveHours,
+    getTakenSlots,
     getBusinessBySlug,
     getServices,
     createBooking

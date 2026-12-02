@@ -41,6 +41,81 @@
     return 'No se pudo completar la operación. Revisa la configuración y tus datos.';
   }
 
+  function to12h(time) {
+    const [hours, minutes] = String(time || '').split(':').map(Number);
+    if (Number.isNaN(hours)) return '';
+    return `${((hours + 11) % 12) + 1}:${String(minutes || 0).padStart(2, '0')} ${hours < 12 ? 'a. m.' : 'p. m.'}`;
+  }
+
+  function customerNotice(booking) {
+    const name = String(booking.customer_name || '').split(' ')[0] || 'Hola';
+    const business = state.business?.name || 'nuestro negocio';
+    const service = booking.services?.name ? ` para ${booking.services.name}` : '';
+    const when = `${formatAppointment(booking.requested_date, null)} a las ${to12h(booking.requested_time)}`;
+    if (booking.status === 'confirmed') {
+      return `¡Hola, ${name}! Tu reserva en ${business}${service} está confirmada para el ${when}. ¡Te esperamos!`;
+    }
+    if (booking.status === 'cancelled') {
+      return `Hola, ${name}. No podremos atenderte el ${when} en ${business}. Responde este mensaje y te ayudamos a elegir otra hora.`;
+    }
+    return `Hola, ${name}. Recibimos tu solicitud de reserva en ${business}${service} para el ${when}. Te confirmamos en breve.`;
+  }
+
+  function renderHours(business) {
+    const days = Array.isArray(business?.open_days) ? business.open_days.map(Number) : [1, 2, 3, 4, 5, 6];
+    document.querySelectorAll('#openDays input').forEach((input) => {
+      input.checked = days.includes(Number(input.value));
+    });
+    $('openTime').value = String(business?.open_time || '09:00').slice(0, 5);
+    $('closeTime').value = String(business?.close_time || '18:00').slice(0, 5);
+    $('slotMinutes').value = String(business?.slot_minutes || 30);
+  }
+
+  function renderQr(url, businessName) {
+    const canvas = $('qrCanvas');
+    const hasQr = Boolean(url && window.qrcode && canvas);
+    $('qrBox').classList.toggle('hidden', !hasQr);
+    $('qrEmpty').classList.toggle('hidden', hasQr);
+    if (!hasQr) return;
+
+    const qr = window.qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    const ctx = canvas.getContext('2d');
+    const count = qr.getModuleCount();
+    const size = 440;
+    const cell = Math.floor(size / count);
+    const qrSize = cell * count;
+    const offsetX = Math.round((canvas.width - qrSize) / 2);
+    const offsetY = 140;
+
+    ctx.fillStyle = '#2234D6';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(40, 110, canvas.width - 80, qrSize + 60, 28) : ctx.rect(40, 110, canvas.width - 80, qrSize + 60);
+    ctx.fill();
+
+    ctx.fillStyle = '#101A4D';
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (qr.isDark(row, col)) ctx.fillRect(offsetX + col * cell, offsetY + row * cell, cell, cell);
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFB800';
+    ctx.font = '800 34px Unbounded, system-ui, sans-serif';
+    ctx.fillText('Reserva aquí', canvas.width / 2, 72);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 30px Unbounded, system-ui, sans-serif';
+    const name = String(businessName || '').length > 26 ? `${String(businessName).slice(0, 25)}…` : String(businessName || '');
+    ctx.fillText(name, canvas.width / 2, offsetY + qrSize + 100);
+    ctx.font = '500 22px Onest, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText('Escanea con la cámara de tu celular', canvas.width / 2, offsetY + qrSize + 140);
+  }
+
   function emptyState(message) {
     return `<p class="rounded-2xl border-2 border-dashed border-malecon-soft p-6 text-center text-sm text-ink-soft">${escapeHtml(message)}</p>`;
   }
@@ -63,6 +138,8 @@
       $('publicLink').textContent = 'Completa los datos de tu negocio para tener tu enlace de reservas.';
       $('servicesList').innerHTML = emptyState('Guarda primero los datos del negocio y luego agrega tus servicios.');
       $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
+      renderHours(null);
+      renderQr(null);
       return;
     }
     $('businessName').value = data.name || '';
@@ -71,6 +148,10 @@
     $('businessDescription').value = data.business_description || '';
     const publicUrl = new URL(`business.html?slug=${encodeURIComponent(data.slug_url)}`, window.location.href).toString();
     $('publicLink').innerHTML = `<span class="mr-1">Tu enlace:</span><a class="break-all font-semibold text-malecon hover:underline" href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener">${escapeHtml(publicUrl)}</a> <button type="button" id="copyPublicLink" class="ml-2 rounded-full bg-malecon-soft px-3 py-1 text-xs font-bold text-malecon hover:bg-malecon hover:text-white">Copiar</button>`;
+    renderHours(data);
+    const drawQr = () => renderQr(publicUrl, data.name);
+    drawQr();
+    if (document.fonts?.ready) document.fonts.ready.then(drawQr);
     $('copyPublicLink').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(publicUrl);
@@ -107,8 +188,8 @@
     $('bookingSummary').textContent = data.length
       ? `${pending} pendiente${pending === 1 ? '' : 's'} de ${data.length} reserva${data.length === 1 ? '' : 's'}.`
       : 'Cambia el estado de cada reserva cuando la confirmes o la canceles.';
-    $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[680px] text-left text-sm"><thead><tr class="text-ink-faint"><th class="px-3 pb-3 font-semibold">Cliente</th><th class="px-3 pb-3 font-semibold">Servicio</th><th class="px-3 pb-3 font-semibold">Cita</th><th class="px-3 pb-3 font-semibold">Estado</th><th class="px-3 pb-3 font-semibold">Recibida</th></tr></thead><tbody>${data.map((booking) => `
-      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
+    $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[780px] text-left text-sm"><thead><tr class="text-ink-faint"><th class="px-3 pb-3 font-semibold">Cliente</th><th class="px-3 pb-3 font-semibold">Servicio</th><th class="px-3 pb-3 font-semibold">Cita</th><th class="px-3 pb-3 font-semibold">Estado</th><th class="px-3 pb-3 font-semibold">Recibida</th><th class="px-3 pb-3 font-semibold"><span class="sr-only">Avisar</span></th></tr></thead><tbody>${data.map((booking) => `
+      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td><td class="p-3">${booking.customer_phone ? `<a class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-wa px-3 py-1.5 text-xs font-bold text-white hover:bg-wa-dark" href="https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}" target="_blank" rel="noopener" title="Abre WhatsApp con un mensaje para el cliente según el estado"><i class="fa-brands fa-whatsapp"></i> Avisar</a>` : ''}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
     document.querySelectorAll('[data-booking-status]').forEach((select) => {
       select.addEventListener('change', async () => {
         select.className = select.className.replace(/status-\w+/, `status-${select.value}`);
@@ -229,6 +310,33 @@
         await loadBusiness();
         showStatus('Datos del negocio guardados.');
       } catch (error) { showStatus('No se pudieron guardar los datos del negocio. Revisa la conexión y los permisos.', true); console.error(error); }
+    });
+    $('hoursForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!state.business) return showStatus('Primero guarda los datos del negocio.', true);
+      const openDays = [...document.querySelectorAll('#openDays input:checked')].map((input) => Number(input.value));
+      const openTime = $('openTime').value;
+      const closeTime = $('closeTime').value;
+      if (!openDays.length) return showStatus('Marca al menos un día de atención.', true);
+      if (!openTime || !closeTime || closeTime <= openTime) return showStatus('La hora de cierre debe ser después de la hora de apertura.', true);
+      const { data, error } = await window.SB.saveHours(state.business.id, {
+        open_days: openDays,
+        open_time: openTime,
+        close_time: closeTime,
+        slot_minutes: Number($('slotMinutes').value)
+      });
+      if (error) {
+        console.error(error);
+        return showStatus('No se pudo guardar el horario. Si acabas de actualizar la app, ejecuta de nuevo supabase-schema.sql en Supabase.', true);
+      }
+      if (data?.[0]) state.business = data[0];
+      showStatus('Horario guardado. Tu página ya muestra solo horas dentro de este horario.');
+    });
+    $('downloadQr').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `qr-${state.business?.slug_url || 'wappymes'}.png`;
+      link.href = $('qrCanvas').toDataURL('image/png');
+      link.click();
     });
     $('serviceForm').addEventListener('submit', async (event) => {
       event.preventDefault();

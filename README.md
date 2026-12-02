@@ -57,9 +57,13 @@ Después de actualizar `supabase-schema.sql`, vuelve a ejecutar sus cambios en e
 
 El sitio se publica con el workflow `deploy-pages.yml` en cada push a `main`. Ese workflow genera `app-config.js` a partir de los secretos del repositorio, así que en **Settings → Secrets and variables → Actions** deben existir `SUPABASE_URL` y `SUPABASE_ANON_KEY`. En **Settings → Pages** la fuente debe ser **GitHub Actions**.
 
+## Horario y horas libres
+
+Cada negocio define en el panel los días que atiende, la hora de apertura y cierre y cada cuánto da una cita. La página de reservas solo ofrece horas libres dentro de ese horario: consulta las horas ocupadas con la función `get_taken_slots`, que devuelve solo las horas y nunca los datos de otros clientes. La política RLS de `bookings` vuelve a validar el día, la hora y que la fecha no haya pasado, y el bot de WhatsApp hace la misma validación.
+
 ## Panel del negocio
 
-Abre `admin.html` desde el sitio publicado para crear una cuenta e iniciar sesión con Supabase. Desde el panel puedes guardar los datos del negocio, agregar servicios y actualizar el estado de las reservas recibidas.
+Abre `admin.html` desde el sitio publicado para crear una cuenta e iniciar sesión con Supabase. Desde el panel puedes guardar los datos del negocio, agregar servicios, definir el horario, descargar el código QR de tu enlace, cambiar el estado de las reservas y avisarle al cliente por WhatsApp con un mensaje ya escrito según el estado.
 
 Ejecuta la sección de cambios de `supabase-schema.sql` en el SQL Editor después de actualizar el esquema para habilitar propietarios y políticas del panel.
 
