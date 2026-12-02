@@ -167,20 +167,6 @@
     return window.supabaseClient;
   }
 
-  async function ensureLoggedIn(statusElement = document.getElementById('authStatus')) {
-    const client = ensureSupabaseReady(document.getElementById('supabaseStatus') || statusElement);
-    if (!client) return null;
-
-    const user = window.SB ? await window.SB.getCurrentUser() : await client.auth.getUser().then((res) => res.data?.user ?? null);
-    if (!user) {
-      setStatus(statusElement, 'Inicia sesión para guardar los datos del negocio.', true);
-      return null;
-    }
-
-    setStatus(statusElement, `Sesión activa: ${user.email}`);
-    return user;
-  }
-
   function updateAuthUI(user = null) {
     const authLoggedOut = document.getElementById('authLoggedOut');
     const authLoggedIn = document.getElementById('authLoggedIn');
@@ -192,8 +178,7 @@
     if (authUserEmail && user) authUserEmail.textContent = user.email || 'usuario';
 
     if (saveLinkBtn) {
-      saveLinkBtn.dataset.mode = user ? 'save' : 'login';
-      saveLinkBtn.textContent = user ? 'Guardar en mi panel' : 'Crear cuenta para guardarlo';
+      saveLinkBtn.textContent = user ? 'Continuar en mi panel' : 'Crear cuenta para guardarlo';
     }
   }
 
@@ -415,47 +400,18 @@
       }
     });
 
-    saveLinkBtn?.addEventListener('click', async () => {
-      if (saveLinkBtn.dataset.mode === 'login') {
-        window.location.href = 'admin.html';
-        return;
-      }
-      const slug = slugify(generatorSlug?.value.trim() || generatorName?.value.trim() || '');
-      const businessName = generatorName?.value.trim() || 'Mi negocio';
-      const whatsappPhone = normalizePhone(generatorPhone?.value || '');
-
-      if (!slug) {
-        setStatus(genStatus, 'Primero genera un link válido.', true);
-        return;
-      }
-      if (!businessName || !isValidWhatsAppPhone(whatsappPhone)) {
-        setStatus(genStatus, 'Escribe el nombre y un WhatsApp válido con código de país.', true);
-        return;
-      }
-
-      const user = await ensureLoggedIn(authStatusEl || genStatus);
-      if (!user) return;
-
-      try {
-        const { data, error } = await window.SB.saveBusiness({
-          slug_url: slug,
-          name: businessName,
-          whatsapp_phone: whatsappPhone,
-          owner_id: user.id,
-        });
-
-        if (error?.code === '23505') {
-          setStatus(genStatus, `El enlace "${slug}" ya lo usa otro negocio. Elige otro slug.`, true);
-          return;
-        }
-        if (error) throw error;
-
-        setStatus(genStatus, 'Enlace guardado en tu panel.');
-        console.log('Business saved:', data);
-      } catch (error) {
-        console.error(error);
-        setStatus(genStatus, 'No se pudo guardar ahora. Inténtalo de nuevo en unos minutos.', true);
-      }
+    // La portada no guarda nada: lleva al panel con los datos ya escritos para que el
+    // dueño los revise allí. Así nunca se sobrescribe un negocio ni su enlace por accidente.
+    saveLinkBtn?.addEventListener('click', () => {
+      const name = generatorName?.value.trim() || '';
+      const slug = slugify(generatorSlug?.value.trim() || name);
+      const phone = normalizePhone(generatorPhone?.value || '');
+      const params = new URLSearchParams();
+      if (name) params.set('name', name);
+      if (slug) params.set('slug', slug);
+      if (phone) params.set('phone', phone);
+      const query = params.toString();
+      window.location.href = `admin.html${query ? `?${query}` : ''}`;
     });
 
     refreshAuthState().catch((error) => console.error(error));
@@ -654,7 +610,7 @@
             customer_phone: customerPhone,
             requested_date: orderDateInput.value,
             requested_time: orderTimeInput.value,
-            detail: message,
+            detail: customerMessageInput.value.trim() || null,
           }));
         } catch (error) {
           bookingError = error;

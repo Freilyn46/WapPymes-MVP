@@ -8,9 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="theme.js"></script>
-  <link rel="stylesheet" href="Global.CSS" />
+  <link rel="stylesheet" href="dist/styles.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 <body class="min-h-screen bg-cal text-ink">
@@ -61,7 +59,7 @@
 
         <div>
           <label for="clientMessage" class="label">Nota para el negocio <span class="font-normal text-ink-faint">(opcional)</span></label>
-          <textarea id="clientMessage" rows="3" class="field" placeholder="¿Algo que debamos saber?"></textarea>
+          <textarea id="clientMessage" rows="3" maxlength="500" class="field" placeholder="¿Algo que debamos saber?"></textarea>
         </div>
 
         <button type="submit" class="btn btn-wa w-full text-base">

@@ -1,4 +1,4 @@
-// Mantener en sintonía con theme.js (configuración del CDN de Tailwind).
+// Tema de WapPymes. Se compila a dist/styles.css con: npm run build:css
 module.exports = {
   content: ['./*.html', './*.js'],
   theme: {

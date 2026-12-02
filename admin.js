@@ -1,7 +1,66 @@
 (function () {
-  const state = { user: null, business: null };
+  const state = { user: null, business: null, services: [] };
   const $ = (id) => document.getElementById(id);
   const REMEMBERED_EMAIL_KEY = 'wappymes.rememberedEmail';
+
+  // Servicios habituales de una barbería, con precios de referencia en RD$.
+  // El dueño los ajusta antes de agregarlos.
+  const SERVICE_PRESETS = [
+    { name: 'Corte de cabello', duration: 30, price: 400, description: 'Corte a máquina y tijera, con terminación.' },
+    { name: 'Corte + barba', duration: 45, price: 600, description: 'Corte de cabello y arreglo de barba.' },
+    { name: 'Arreglo de barba', duration: 20, price: 250, description: 'Perfilado y recorte de barba.' },
+    { name: 'Afeitado clásico', duration: 30, price: 350, description: 'Afeitado con navaja y toalla caliente.' },
+    { name: 'Corte de niño', duration: 30, price: 300, description: 'Para niños menores de 12 años.' },
+    { name: 'Cerquillo / delineado', duration: 15, price: 150, description: 'Retoque del contorno sin corte completo.' },
+    { name: 'Diseño o rayitas', duration: 20, price: 200, description: 'Líneas y figuras con navaja.' },
+    { name: 'Cejas', duration: 10, price: 100, description: 'Perfilado de cejas con navaja.' },
+    { name: 'Lavado de cabello', duration: 15, price: 150, description: 'Lavado y masaje capilar.' },
+    { name: 'Tinte de cabello o barba', duration: 45, price: 700, description: 'Color para cubrir canas o cambiar de tono.' }
+  ];
+
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+  function renderPresets() {
+    const container = $('servicePresets');
+    if (!container) return;
+    container.innerHTML = SERVICE_PRESETS.map((preset, index) => {
+      const added = state.services.some((service) => sameName(service.name, preset.name));
+      return `<button type="button" data-preset="${index}" ${added ? 'disabled' : ''} class="rounded-full border-2 px-3 py-1.5 text-sm font-semibold ${added ? 'cursor-default border-wa-soft bg-wa-soft text-wa-dark' : 'border-malecon-soft bg-white text-ink hover:border-malecon hover:text-malecon'}">${added ? '<i class="fa-solid fa-check"></i> ' : ''}${escapeHtml(preset.name)}</button>`;
+    }).join('');
+    container.querySelectorAll('[data-preset]:not([disabled])').forEach((button) => {
+      button.addEventListener('click', () => {
+        const preset = SERVICE_PRESETS[Number(button.dataset.preset)];
+        $('serviceName').value = preset.name;
+        $('serviceDescription').value = preset.description;
+        $('servicePrice').value = preset.price;
+        $('serviceDuration').value = preset.duration;
+        $('servicePrice').focus();
+        $('servicePrice').select();
+      });
+    });
+    const missing = SERVICE_PRESETS.filter((preset) => !state.services.some((service) => sameName(service.name, preset.name)));
+    $('addAllPresets').classList.toggle('hidden', !missing.length);
+  }
+
+  async function addAllPresets() {
+    if (!state.business) return showStatus('Primero guarda los datos del negocio.', true);
+    const missing = SERVICE_PRESETS.filter((preset) => !state.services.some((service) => sameName(service.name, preset.name)));
+    if (!missing.length) return;
+    if (!confirm(`Se agregarán ${missing.length} servicios con precios de referencia. Luego puedes eliminar los que no ofrezcas. ¿Continuar?`)) return;
+    const { error } = await window.supabaseClient.from('services').insert(missing.map((preset) => ({
+      business_id: state.business.id,
+      name: preset.name,
+      description: preset.description,
+      price: preset.price,
+      duration_minutes: preset.duration
+    })));
+    if (error) {
+      console.error(error);
+      return showStatus('No se pudieron agregar los servicios. Revisa la conexión y los permisos.', true);
+    }
+    await loadServices();
+    showStatus(`${missing.length} servicios agregados. Revisa los precios y elimina los que no ofrezcas.`);
+  }
 
   function slugify(value) {
     return String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -116,6 +175,25 @@
     ctx.fillText('Escanea con la cámara de tu celular', canvas.width / 2, offsetY + qrSize + 140);
   }
 
+  // Reservas antiguas guardaban el mensaje de WhatsApp completo en `detail`;
+  // de esas solo se muestra la línea "Nota:". Las nuevas guardan solo la nota.
+  function bookingNote(detail) {
+    const text = String(detail || '').trim();
+    if (!text.startsWith('Hola! Quisiera realizar')) return text;
+    const line = text.split('\n').find((item) => item.startsWith('Nota: '));
+    return line ? line.slice('Nota: '.length).trim() : '';
+  }
+
+  // Datos que llegan desde el generador de la portada (?name=&slug=&phone=).
+  // Solo rellenan campos vacíos de un negocio que aún no existe.
+  function applyPrefill() {
+    const params = new URLSearchParams(window.location.search);
+    const fields = { businessName: params.get('name'), businessSlug: params.get('slug'), businessPhone: params.get('phone') };
+    Object.entries(fields).forEach(([id, value]) => {
+      if (value && !$(id).value) $(id).value = value;
+    });
+  }
+
   function emptyState(message) {
     return `<p class="rounded-2xl border-2 border-dashed border-malecon-soft p-6 text-center text-sm text-ink-soft">${escapeHtml(message)}</p>`;
   }
@@ -130,16 +208,45 @@
     return value ? new Date(value).toLocaleString('es-DO') : 'Sin fecha';
   }
 
+  function renderLinkCard(url, businessName) {
+    state.publicUrl = url;
+    $('linkCard').classList.toggle('hidden', !url);
+    $('publicLink').classList.toggle('hidden', Boolean(url));
+    if (!url) return;
+    const link = $('publicLinkUrl');
+    link.href = url;
+    link.textContent = url.replace(/^https?:\/\//, '');
+    link.title = url;
+    $('openPublicLink').href = url;
+    const invitation = `¡Reserva tu cita en ${businessName || 'nuestro negocio'}! Elige tu servicio y una hora libre aquí: ${url}`;
+    $('sharePublicLinkWa').href = `https://wa.me/?text=${encodeURIComponent(invitation)}`;
+  }
+
+  async function copyPublicLink() {
+    const button = $('copyPublicLink');
+    try {
+      await navigator.clipboard.writeText(state.publicUrl);
+      button.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
+      setTimeout(() => { button.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar'; }, 2000);
+    } catch (error) {
+      showStatus('No se pudo copiar. Selecciona el enlace y cópialo manualmente.', true);
+    }
+  }
+
   async function loadBusiness() {
     const { data, error } = await window.SB.getOwnBusiness(state.user.id);
     if (error) throw error;
     state.business = data;
     if (!data) {
       $('publicLink').textContent = 'Completa los datos de tu negocio para tener tu enlace de reservas.';
+      renderLinkCard(null);
       $('servicesList').innerHTML = emptyState('Guarda primero los datos del negocio y luego agrega tus servicios.');
       $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
       renderHours(null);
       renderQr(null);
+      state.services = [];
+      renderPresets();
+      applyPrefill();
       return;
     }
     $('businessName').value = data.name || '';
@@ -147,19 +254,11 @@
     $('businessPhone').value = data.whatsapp_phone || '';
     $('businessDescription').value = data.business_description || '';
     const publicUrl = new URL(`business.html?slug=${encodeURIComponent(data.slug_url)}`, window.location.href).toString();
-    $('publicLink').innerHTML = `<span class="mr-1">Tu enlace:</span><a class="break-all font-semibold text-malecon hover:underline" href="${escapeHtml(publicUrl)}" target="_blank" rel="noopener">${escapeHtml(publicUrl)}</a> <button type="button" id="copyPublicLink" class="ml-2 rounded-full bg-malecon-soft px-3 py-1 text-xs font-bold text-malecon hover:bg-malecon hover:text-white">Copiar</button>`;
+    renderLinkCard(publicUrl, data.name);
     renderHours(data);
     const drawQr = () => renderQr(publicUrl, data.name);
     drawQr();
     if (document.fonts?.ready) document.fonts.ready.then(drawQr);
-    $('copyPublicLink').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(publicUrl);
-        $('copyPublicLink').textContent = 'Copiado';
-      } catch (error) {
-        showStatus('No se pudo copiar. Selecciona el enlace y cópialo manualmente.', true);
-      }
-    });
     await Promise.all([loadServices(), loadBookings()]);
   }
 
@@ -168,6 +267,8 @@
     const { data, error } = await window.supabaseClient.from('services')
       .select('*').eq('business_id', state.business.id).order('created_at');
     if (error) throw error;
+    state.services = data;
+    renderPresets();
     $('servicesList').innerHTML = data.length ? data.map((service) => `
       <article class="flex items-center justify-between gap-3 rounded-2xl bg-cal p-4">
         <div><strong>${escapeHtml(service.name)}</strong><p class="mt-0.5 text-sm text-ink-soft">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
@@ -189,7 +290,7 @@
       ? `${pending} pendiente${pending === 1 ? '' : 's'} de ${data.length} reserva${data.length === 1 ? '' : 's'}.`
       : 'Cambia el estado de cada reserva cuando la confirmes o la canceles.';
     $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[780px] text-left text-sm"><thead><tr class="text-ink-faint"><th class="px-3 pb-3 font-semibold">Cliente</th><th class="px-3 pb-3 font-semibold">Servicio</th><th class="px-3 pb-3 font-semibold">Cita</th><th class="px-3 pb-3 font-semibold">Estado</th><th class="px-3 pb-3 font-semibold">Recibida</th><th class="px-3 pb-3 font-semibold"><span class="sr-only">Avisar</span></th></tr></thead><tbody>${data.map((booking) => `
-      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td><td class="p-3">${booking.customer_phone ? `<a class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-wa px-3 py-1.5 text-xs font-bold text-white hover:bg-wa-dark" href="https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}" target="_blank" rel="noopener" title="Abre WhatsApp con un mensaje para el cliente según el estado"><i class="fa-brands fa-whatsapp"></i> Avisar</a>` : ''}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
+      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}${bookingNote(booking.detail) ? `<p class="mt-1 max-w-[16rem] whitespace-pre-line text-xs text-ink-soft"><i class="fa-regular fa-note-sticky"></i> ${escapeHtml(bookingNote(booking.detail))}</p>` : ''}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td><td class="p-3">${booking.customer_phone ? `<a class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-wa px-3 py-1.5 text-xs font-bold text-white hover:bg-wa-dark" href="https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}" target="_blank" rel="noopener" title="Abre WhatsApp con un mensaje para el cliente según el estado"><i class="fa-brands fa-whatsapp"></i> Avisar</a>` : ''}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
     document.querySelectorAll('[data-booking-status]').forEach((select) => {
       select.addEventListener('change', async () => {
         select.className = select.className.replace(/status-\w+/, `status-${select.value}`);
@@ -293,8 +394,8 @@
         const slug = slugify($('businessSlug').value || $('businessName').value);
         const name = $('businessName').value.trim();
         const whatsappPhone = normalizeWhatsAppPhone($('businessPhone').value);
-        if (!slug || !name || !/^1\d{10}$/.test(whatsappPhone)) {
-          showStatus('Completa el nombre, un slug válido y un WhatsApp de 10 dígitos con código de país.', true);
+        if (!slug || !name || !/^\d{11,15}$/.test(whatsappPhone)) {
+          showStatus('Completa el nombre, un enlace válido y tu WhatsApp con código de país (por ejemplo 809 555 1234 o +34 612 345 678).', true);
           return;
         }
         const payload = { owner_id: state.user.id, slug_url: slug, name, whatsapp_phone: whatsappPhone, business_description: $('businessDescription').value.trim() || null };
@@ -353,6 +454,14 @@
       await loadServices();
       showStatus('Servicio agregado.');
     });
+    $('copyPublicLink').addEventListener('click', copyPublicLink);
+    $('addAllPresets').addEventListener('click', () => {
+      addAllPresets().catch((error) => {
+        console.error(error);
+        showStatus('No se pudieron agregar los servicios.', true);
+      });
+    });
+    renderPresets();
     $('refreshBookings').addEventListener('click', () => {
       loadBookings().catch((error) => {
         console.error(error);
