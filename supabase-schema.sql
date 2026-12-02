@@ -183,3 +183,13 @@ $$;
 
 revoke all on function public.get_taken_slots(bigint, date) from public;
 grant execute on function public.get_taken_slots(bigint, date) to anon, authenticated;
+
+-- Reservas en vivo en el panel (Supabase Realtime): el panel recibe cada reserva nueva
+-- sin recargar. Las políticas RLS de bookings siguen aplicando a lo que se envía.
+do $$
+begin
+  alter publication supabase_realtime add table public.bookings;
+exception
+  when duplicate_object then null; -- ya estaba activado
+end
+$$;

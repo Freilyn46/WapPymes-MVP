@@ -430,7 +430,7 @@
       document.getElementById('businessName').textContent = titleText;
       document.getElementById('businessMeta').textContent = metaText;
       document.getElementById('reservationStatus').textContent = statusText;
-      document.getElementById('serviceOptions').replaceChildren();
+      ['serviceOptions', 'dateOptions', 'timeOptions'].forEach((id) => document.getElementById(id).replaceChildren());
       form.querySelectorAll('input, select, textarea, button').forEach((control) => {
         control.disabled = true;
       });
@@ -695,7 +695,7 @@
       const title = document.getElementById('businessName');
       if (status) status.textContent = 'No pudimos cargar este negocio. Intenta abrir el enlace nuevamente.';
       if (title) title.textContent = 'No se pudo cargar el negocio';
-      document.getElementById('serviceOptions')?.replaceChildren();
+      ['serviceOptions', 'dateOptions', 'timeOptions'].forEach((id) => document.getElementById(id)?.replaceChildren());
       form.querySelectorAll('input, select, textarea, button').forEach((control) => {
         control.disabled = true;
       });

@@ -93,3 +93,10 @@ crea la reserva inmediatamente en `bookings` y responde al cliente. Requiere
 crear una cuenta de WhatsApp Business en Meta, desplegar la función con la CLI
 de Supabase y configurar sus secretos. La guía completa está en
 `supabase/functions/whatsapp-bot/README.md`.
+
+## Configuración en Supabase para recuperar contraseña y avisos en vivo
+1. **Recuperar contraseña:** en *Authentication → URL Configuration → Redirect URLs* agrega
+   `https://freilyn46.github.io/WapPymes-MVP/**` (y `http://localhost:8000/**` para probar en local).
+   El enlace del correo debe abrirse en el mismo navegador donde se pidió.
+2. **Reservas en vivo:** ejecuta de nuevo `supabase-schema.sql` en el *SQL Editor*. El último bloque añade la tabla
+   `bookings` a la publicación `supabase_realtime`. Sin ese paso el panel sigue funcionando y revisa las reservas cada minuto.

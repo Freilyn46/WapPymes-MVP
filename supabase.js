@@ -43,6 +43,37 @@
     return await window.supabaseClient.auth.signOut();
   }
 
+  // Envía el correo para crear una contraseña nueva. El enlace vuelve a admin.html?reset=1.
+  // La URL debe estar en Supabase > Authentication > URL Configuration > Redirect URLs.
+  async function requestPasswordReset(email) {
+    if (!window.supabaseClient) init();
+    const redirectTo = new URL('admin.html?reset=1', window.location.href).toString();
+    return await window.supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+  }
+
+  async function updatePassword(password) {
+    if (!window.supabaseClient) init();
+    return await window.supabaseClient.auth.updateUser({ password });
+  }
+
+  function onAuthChange(callback) {
+    if (!window.supabaseClient) init();
+    return window.supabaseClient.auth.onAuthStateChange(callback);
+  }
+
+  // Reservas en vivo (Supabase Realtime). Requiere que la tabla bookings esté en la
+  // publicación supabase_realtime (ver supabase-schema.sql). RLS sigue aplicando:
+  // cada dueño solo recibe las reservas de su negocio. Devuelve una función para cortar.
+  function subscribeToBookings(businessId, { onChange, onStatus } = {}) {
+    if (!window.supabaseClient) init();
+    const client = window.supabaseClient;
+    const channel = client
+      .channel(`bookings-${businessId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `business_id=eq.${businessId}` }, (payload) => onChange?.(payload))
+      .subscribe((status) => onStatus?.(status));
+    return () => client.removeChannel(channel);
+  }
+
   async function getSession() {
     if (!window.supabaseClient) init();
     const { data: { session }, error } = await window.supabaseClient.auth.getSession();
@@ -139,6 +170,10 @@
     signUp,
     signIn,
     signOut,
+    requestPasswordReset,
+    updatePassword,
+    onAuthChange,
+    subscribeToBookings,
     getUser,
     getCurrentUser,
     getOwnBusiness,

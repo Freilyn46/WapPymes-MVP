@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WapPymes">
+  <!-- Burbuja de chat que también es un calendario: la reserva llega por mensaje y se confirma -->
+  <path fill="#FFB800" stroke="#101A4D" stroke-width="3.5" stroke-linejoin="round"
+        d="M20 13H44A13 13 0 0 1 57 26V39A13 13 0 0 1 44 52H25L12 60L14.5 50A13 13 0 0 1 7 39V26A13 13 0 0 1 20 13Z"/>
+  <!-- Anillas del calendario -->
+  <rect x="19" y="6" width="7" height="13" rx="3.5" fill="#101A4D"/>
+  <rect x="38" y="6" width="7" height="13" rx="3.5" fill="#101A4D"/>
+  <!-- Cita confirmada -->
+  <path d="M21 33.5L28.5 41L43.5 26" fill="none" stroke="#101A4D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Aviso de reserva nueva -->
+  <circle cx="54" cy="12" r="7.5" fill="#FF5A6E" stroke="#101A4D" stroke-width="3"/>
+</svg>

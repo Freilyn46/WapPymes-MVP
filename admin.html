@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panel del negocio | WapPymes</title>
   <meta name="theme-color" content="#2234D6">
+  <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WapPymes">
+  <meta property="og:title" content="Panel del negocio | WapPymes">
+  <meta property="og:description" content="Administra tus reservas, servicios y horario.">
+  <meta property="og:image" content="https://freilyn46.github.io/WapPymes-MVP/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
@@ -18,8 +28,8 @@
   <header class="bg-malecon text-white">
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
       <a href="index.html" class="brand">
-        <span class="brand-mark"><i class="fa-brands fa-whatsapp"></i></span>
-        WapPymes
+        <img src="assets/logo-mark.svg" alt="" class="brand-mark">
+        <span>Wap<span class="brand-accent">Pymes</span></span>
       </a>
       <div id="sessionBar" class="flex items-center gap-3 text-sm">
         <span class="hidden text-white/80 sm:inline" id="userEmail"></span>
@@ -31,32 +41,90 @@
   <main class="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
     <p id="appStatus" class="mb-6 hidden rounded-2xl p-4 text-sm font-semibold" role="status"></p>
 
+    <!-- Cargando: esqueleto mientras se comprueba la sesión -->
+    <section id="loadingView" class="space-y-6" aria-busy="true" aria-label="Cargando tu panel">
+      <div class="flex items-center gap-4">
+        <img src="assets/logo-mark.svg" alt="" class="logo-pulse h-12 w-12">
+        <span class="skeleton h-9 w-56"></span>
+      </div>
+      <div class="rounded-[28px] bg-malecon p-6 sm:p-8">
+        <span class="skeleton skeleton-dark h-6 w-44"></span>
+        <span class="skeleton skeleton-dark mt-4 h-8 w-3/4"></span>
+        <span class="skeleton skeleton-dark mt-6 h-14 w-full max-w-2xl rounded-2xl"></span>
+      </div>
+      <div class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <span class="skeleton h-6 w-32"></span>
+        <div class="mt-6 space-y-3">
+          <div class="flex gap-4 rounded-2xl border-2 border-cal p-4"><span class="skeleton h-20 w-16 shrink-0 rounded-2xl"></span><div class="flex-1 space-y-2"><span class="skeleton h-5 w-32"></span><span class="skeleton h-4 w-56"></span><span class="skeleton h-4 w-40"></span></div></div>
+          <div class="flex gap-4 rounded-2xl border-2 border-cal p-4"><span class="skeleton h-20 w-16 shrink-0 rounded-2xl"></span><div class="flex-1 space-y-2"><span class="skeleton h-5 w-28"></span><span class="skeleton h-4 w-48"></span><span class="skeleton h-4 w-36"></span></div></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Acceso -->
-    <section id="authView" class="mx-auto grid max-w-4xl overflow-hidden rounded-[28px] bg-white ring-2 ring-malecon-soft md:grid-cols-2">
+    <section id="authView" class="mx-auto grid hidden max-w-4xl overflow-hidden rounded-[28px] bg-white ring-2 ring-malecon-soft md:grid-cols-2">
       <div class="relative hidden overflow-hidden bg-mango p-10 md:block">
         <div aria-hidden="true" class="absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-guayaba"></div>
-        <h2 class="relative text-3xl font-extrabold leading-tight">Tu agenda, ordenada y en WhatsApp</h2>
+        <img src="assets/logo-mark.svg" alt="" class="relative h-20 w-20">
+        <h2 class="relative mt-6 text-3xl font-extrabold leading-tight">Tu agenda, ordenada y en WhatsApp</h2>
         <p class="relative mt-4 leading-relaxed text-ink/80">Desde aquí registras tu negocio, agregas servicios y confirmas las reservas que te llegan.</p>
       </div>
       <div class="p-6 sm:p-10">
-        <h1 id="authTitle" class="text-2xl font-bold">Iniciar sesión</h1>
-        <p class="mt-2 text-ink-soft">Entra para administrar tu negocio.</p>
-        <form id="authForm" class="mt-6 space-y-4">
-          <div>
-            <label for="authEmail" class="label">Correo</label>
-            <input id="authEmail" type="email" required autocomplete="email" placeholder="tu@negocio.com" class="field">
-          </div>
-          <div>
-            <label for="authPassword" class="label">Contraseña</label>
-            <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" class="field">
-          </div>
-          <label class="flex items-center gap-2 text-sm text-ink-soft">
-            <input id="rememberEmail" type="checkbox" class="h-4 w-4 rounded accent-[#2234D6]">
-            Recordar mi correo en este dispositivo
-          </label>
-          <button id="authSubmit" class="btn btn-mango w-full">Iniciar sesión</button>
-        </form>
-        <button id="authToggle" class="mt-5 w-full text-sm font-semibold text-malecon hover:underline">¿No tienes cuenta? Crear una</button>
+        <!-- Iniciar sesión / crear cuenta -->
+        <div id="loginPane">
+          <h1 id="authTitle" class="text-2xl font-bold">Iniciar sesión</h1>
+          <p class="mt-2 text-ink-soft">Entra para administrar tu negocio.</p>
+          <form id="authForm" class="mt-6 space-y-4">
+            <div>
+              <label for="authEmail" class="label">Correo</label>
+              <input id="authEmail" type="email" required autocomplete="email" placeholder="tu@negocio.com" class="field">
+            </div>
+            <div>
+              <div class="flex items-baseline justify-between gap-2">
+                <label for="authPassword" class="label">Contraseña</label>
+                <button id="forgotLink" type="button" class="text-sm font-semibold text-malecon hover:underline">¿La olvidaste?</button>
+              </div>
+              <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" class="field">
+            </div>
+            <label class="flex items-center gap-2 text-sm text-ink-soft">
+              <input id="rememberEmail" type="checkbox" class="h-4 w-4 rounded accent-[#2234D6]">
+              Recordar mi correo en este dispositivo
+            </label>
+            <button id="authSubmit" class="btn btn-mango w-full">Iniciar sesión</button>
+          </form>
+          <button id="authToggle" class="mt-5 w-full text-sm font-semibold text-malecon hover:underline">¿No tienes cuenta? Crear una</button>
+        </div>
+
+        <!-- Pedir el enlace para cambiar la contraseña -->
+        <div id="forgotPane" class="hidden">
+          <h1 class="text-2xl font-bold">Recupera tu contraseña</h1>
+          <p class="mt-2 text-ink-soft">Escribe el correo de tu cuenta y te enviaremos un enlace para crear una nueva. Ábrelo en este mismo navegador.</p>
+          <form id="forgotForm" class="mt-6 space-y-4">
+            <div>
+              <label for="forgotEmail" class="label">Correo</label>
+              <input id="forgotEmail" type="email" required autocomplete="email" placeholder="tu@negocio.com" class="field">
+            </div>
+            <button class="btn btn-mango w-full">Enviarme el enlace</button>
+          </form>
+          <button type="button" data-auth-back class="mt-5 w-full text-sm font-semibold text-malecon hover:underline">← Volver a iniciar sesión</button>
+        </div>
+
+        <!-- Crear la contraseña nueva (al volver desde el correo) -->
+        <div id="resetPane" class="hidden">
+          <h1 class="text-2xl font-bold">Crea tu nueva contraseña</h1>
+          <p class="mt-2 text-ink-soft">Elige una contraseña que no uses en otros sitios.</p>
+          <form id="resetForm" class="mt-6 space-y-4">
+            <div>
+              <label for="newPassword" class="label">Nueva contraseña</label>
+              <input id="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="field">
+            </div>
+            <div>
+              <label for="newPasswordRepeat" class="label">Repítela</label>
+              <input id="newPasswordRepeat" type="password" required minlength="6" autocomplete="new-password" class="field">
+            </div>
+            <button class="btn btn-mango w-full">Guardar y entrar</button>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -103,10 +171,17 @@
       <section id="sectionBookings" class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-bold">Reservas</h2>
+            <h2 class="flex flex-wrap items-center gap-3 text-xl font-bold">Reservas
+              <span id="liveBadge" class="inline-flex items-center gap-1.5 rounded-full bg-cal px-2.5 py-1 font-sans text-xs font-semibold text-ink-soft" title="Las reservas nuevas aparecen solas, sin actualizar la página">
+                <span id="liveDot" class="live-dot"></span><span id="liveText">Conectando…</span>
+              </span>
+            </h2>
             <p id="bookingSummary" class="text-sm text-ink-soft">Confirma o cancela cada reserva y avísale al cliente por WhatsApp.</p>
           </div>
-          <button id="refreshBookings" class="btn btn-line px-4 py-2 text-sm"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          <div class="flex flex-wrap gap-2">
+            <button id="enableAlerts" type="button" class="btn btn-line hidden px-4 py-2 text-sm"><i class="fa-regular fa-bell"></i> Activar avisos</button>
+            <button id="refreshBookings" class="btn btn-line px-4 py-2 text-sm"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          </div>
         </div>
         <div id="bookingTabs" class="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar reservas"></div>
         <div id="bookingsList" class="mt-5 space-y-3"></div>
@@ -229,12 +304,13 @@
   <footer class="site-footer">
     <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
       <a href="index.html" class="brand text-base">
-        <span class="brand-mark h-8 w-8 text-base"><i class="fa-brands fa-whatsapp"></i></span>
-        WapPymes
+        <img src="assets/logo-mark.svg" alt="" class="brand-mark h-8 w-8">
+        <span>Wap<span class="brand-accent">Pymes</span></span>
       </a>
       <p>&copy; 2026 WapPymes. Panel del negocio.</p>
     </div>
   </footer>
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="admin.js"></script>
 </body>

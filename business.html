@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reserva tu cita | WapPymes</title>
   <meta name="theme-color" content="#2234D6">
+  <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WapPymes">
+  <meta property="og:title" content="Reserva tu cita en línea">
+  <meta property="og:description" content="Elige tu servicio y una hora libre. Tu reserva llega al negocio por WhatsApp.">
+  <meta property="og:image" content="https://freilyn46.github.io/WapPymes-MVP/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
@@ -17,8 +27,8 @@
     <div aria-hidden="true" class="pointer-events-none absolute right-24 top-28 hidden h-20 w-20 rounded-full bg-mango md:block"></div>
     <div class="relative mx-auto max-w-5xl px-5 pt-6 sm:px-8">
       <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white/85 ring-1 ring-white/25"><i class="fa-regular fa-calendar-check"></i> Reserva en línea</p>
-      <h1 id="businessName" class="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] sm:text-5xl">Cargando negocio...</h1>
-      <p id="businessMeta" class="mt-4 max-w-xl text-lg leading-relaxed text-white/85">Elige tu servicio, fecha y hora. Registraremos tu cita y enviaremos el mensaje por WhatsApp.</p>
+      <h1 id="businessName" class="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] sm:text-5xl"><span class="skeleton skeleton-dark h-12 w-72 max-w-full" aria-label="Cargando negocio"></span></h1>
+      <p id="businessMeta" class="mt-4 max-w-xl text-lg leading-relaxed text-white/85"><span class="skeleton skeleton-dark h-5 w-full max-w-md"></span><span class="skeleton skeleton-dark mt-2 h-5 w-64 max-w-full"></span></p>
     </div>
   </header>
 
@@ -32,18 +42,18 @@
         <fieldset id="serviceStep" class="min-w-0">
           <legend class="step-title">Elige el servicio</legend>
           <div id="serviceOptions" class="mt-4 grid gap-2 sm:grid-cols-2">
-            <p class="text-sm text-ink-soft">Cargando servicios...</p>
+            <span class="skeleton h-[4.5rem] rounded-2xl"></span><span class="skeleton h-[4.5rem] rounded-2xl"></span><span class="skeleton h-[4.5rem] rounded-2xl"></span><span class="skeleton h-[4.5rem] rounded-2xl"></span>
           </div>
         </fieldset>
 
         <fieldset class="min-w-0">
           <legend class="step-title">Elige el día</legend>
-          <div id="dateOptions" class="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-2"></div>
+          <div id="dateOptions" class="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-2"><span class="skeleton h-[5.25rem] w-[5rem] shrink-0 rounded-2xl"></span><span class="skeleton h-[5.25rem] w-[5rem] shrink-0 rounded-2xl"></span><span class="skeleton h-[5.25rem] w-[5rem] shrink-0 rounded-2xl"></span><span class="skeleton h-[5.25rem] w-[5rem] shrink-0 rounded-2xl"></span><span class="skeleton h-[5.25rem] w-[5rem] shrink-0 rounded-2xl"></span><span class="skeleton h-[5.25rem] w-[5rem] shrink-0 rounded-2xl"></span></div>
         </fieldset>
 
         <fieldset class="min-w-0">
           <legend class="step-title">Elige la hora</legend>
-          <div id="timeOptions" class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
+          <div id="timeOptions" class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4"><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span><span class="skeleton h-11 rounded-2xl"></span></div>
         </fieldset>
 
         <fieldset class="min-w-0">
@@ -98,8 +108,8 @@
   <footer class="site-footer">
     <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
       <a href="index.html" class="brand text-base">
-        <span class="brand-mark h-8 w-8 text-base"><i class="fa-brands fa-whatsapp"></i></span>
-        WapPymes
+        <img src="assets/logo-mark.svg" alt="" class="brand-mark h-8 w-8">
+        <span>Wap<span class="brand-accent">Pymes</span></span>
       </a>
       <p>Reservas en línea con WapPymes.</p>
     </div>
