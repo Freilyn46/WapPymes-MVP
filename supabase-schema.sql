@@ -102,7 +102,11 @@ drop policy if exists "Public can create bookings" on public.bookings;
 create policy "Public can create bookings"
 on public.bookings for insert
 with check (
-  exists (
+  status = 'pending'
+  and char_length(trim(customer_name)) between 1 and 120
+  and (customer_phone is null or customer_phone ~ '^[0-9]{10,15}$')
+  and (detail is null or char_length(detail) <= 2000)
+  and exists (
     select 1 from public.businesses b
     where b.id = business_id
   )

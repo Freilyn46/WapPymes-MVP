@@ -53,6 +53,10 @@ npm run start
 
 Después de actualizar `supabase-schema.sql`, vuelve a ejecutar sus cambios en el SQL Editor de Supabase. El esquema incluye una restricción para impedir reservas pendientes o confirmadas en el mismo negocio, fecha y hora. Si ya existen duplicados, corrígelos antes de crear el índice único.
 
+## Publicación en GitHub Pages
+
+El sitio se publica con el workflow `deploy-pages.yml` en cada push a `main`. Ese workflow genera `app-config.js` a partir de los secretos del repositorio, así que en **Settings → Secrets and variables → Actions** deben existir `SUPABASE_URL` y `SUPABASE_ANON_KEY`. En **Settings → Pages** la fuente debe ser **GitHub Actions**.
+
 ## Panel del negocio
 
 Abre `admin.html` desde el sitio publicado para crear una cuenta e iniciar sesión con Supabase. Desde el panel puedes guardar los datos del negocio, agregar servicios y actualizar el estado de las reservas recibidas.

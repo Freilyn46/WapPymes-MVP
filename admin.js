@@ -4,7 +4,7 @@
   const REMEMBERED_EMAIL_KEY = 'wappymes.rememberedEmail';
 
   function slugify(value) {
-    return String(value || '').normalize('NFKD').toLowerCase().trim()
+    return String(value || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64).replace(/-+$/g, '');
   }
 
@@ -47,13 +47,8 @@
   }
 
   async function loadBusiness() {
-    const { data: businesses, error } = await window.supabaseClient.from('businesses')
-      .select('id, owner_id, slug_url, name, whatsapp_phone, business_description, created_at')
-      .eq('owner_id', state.user.id)
-      .order('created_at', { ascending: true })
-      .limit(1);
+    const { data, error } = await window.SB.getOwnBusiness(state.user.id);
     if (error) throw error;
-    const data = businesses?.[0] || null;
     state.business = data;
     if (!data) {
       $('publicLink').textContent = 'Guarda los datos del negocio para publicar tu página.';
@@ -77,7 +72,7 @@
     if (error) throw error;
     $('servicesList').innerHTML = data.length ? data.map((service) => `
       <article class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
-        <div><strong>${escapeHtml(service.name)}</strong><p class="text-xs text-slate-500">${escapeHtml(service.description || '')}</p></div>
+        <div><strong>${escapeHtml(service.name)}</strong><p class="text-xs text-slate-500">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
         <button data-delete-service="${service.id}" class="text-sm font-semibold text-red-600">Eliminar</button>
       </article>`).join('') : '<p class="text-sm text-slate-500">Aún no tienes servicios.</p>';
     document.querySelectorAll('[data-delete-service]').forEach((button) => {
@@ -181,6 +176,9 @@
         showStatus(authMessage(error), true);
       }
     });
+    $('businessSlug').addEventListener('blur', () => {
+      if ($('businessSlug').value.trim()) $('businessSlug').value = slugify($('businessSlug').value);
+    });
     $('signOut').addEventListener('click', async () => { await window.SB.signOut(); window.location.reload(); });
     $('businessForm').addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -193,7 +191,11 @@
           return;
         }
         const payload = { owner_id: state.user.id, slug_url: slug, name, whatsapp_phone: whatsappPhone, business_description: $('businessDescription').value.trim() || null };
-        const { data: savedBusinesses, error } = await window.supabaseClient.from('businesses').upsert(payload, { onConflict: 'slug_url' }).select();
+        const { data: savedBusinesses, error } = await window.SB.saveBusiness(payload);
+        if (error?.code === '23505') {
+          showStatus(`El enlace "${slug}" ya lo usa otro negocio. Elige otro slug.`, true);
+          return;
+        }
         if (error) throw error;
         const data = savedBusinesses?.[0];
         if (!data) throw new Error('Supabase no devolvió el negocio guardado.');
