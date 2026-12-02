@@ -2,31 +2,145 @@
 @tailwind components;
 @tailwind utilities;
 
+/* WapPymes: componentes compartidos. Colores y fuentes viven en theme.js. */
+
 :root {
   color-scheme: light;
+  --malecon: #2234D6;
+  --malecon-dark: #18259E;
+  --mango: #FFB800;
+  --guayaba: #FF5A6E;
+  --wa: #0E8A3E;
+  --ink: #101A4D;
 }
+
+html { scroll-behavior: smooth; }
+
+/* Que .hidden gane sobre .btn (mismo nivel de especificidad, pero .btn va después) */
+.btn.hidden { display: none; }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Onest', system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
 
-.bg-emerald-50 { background-color: #fff1c2 !important; }
-.bg-emerald-100 { background-color: #f8e8ae !important; }
-.bg-emerald-500 { background-color: #c92b1c !important; }
-.bg-emerald-600 { background-color: #ab1509 !important; }
-.bg-emerald-700 { background-color: #8f1107 !important; }
-.text-emerald-100 { color: #fff7d3 !important; }
-.text-emerald-200 { color: #f8dfaa !important; }
-.text-emerald-600 { color: #ab1509 !important; }
-.text-emerald-700 { color: #8f1107 !important; }
-.border-emerald-200 { border-color: #edcf7a !important; }
-.border-emerald-600 { border-color: #ab1509 !important; }
-.focus\:ring-emerald-500:focus { --tw-ring-color: #ab1509 !important; }
-.hover\:bg-emerald-50:hover { background-color: #fff1c2 !important; }
-.hover\:bg-emerald-700:hover { background-color: #8f1107 !important; }
-.hover\:underline:hover { text-decoration-color: #ab1509; }
-.bg-green-400 { background-color: #e5bd43 !important; }
+h1, h2, h3, .font-display {
+  font-family: 'Unbounded', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
 
-html {
-  scroll-behavior: smooth;
+:focus-visible {
+  outline: 3px solid var(--mango);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Campos de formulario */
+.field {
+  width: 100%;
+  border: 2px solid #D5D9F2;
+  border-radius: 14px;
+  background: #fff;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  color: var(--ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field::placeholder { color: #8A91B8; }
+.field:focus {
+  outline: none;
+  border-color: var(--malecon);
+  box-shadow: 0 0 0 4px rgba(34, 52, 214, 0.15);
+}
+.field:disabled { background: #F4F6FF; color: #8A91B8; }
+.label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem; }
+
+/* Botones */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  padding: 0.8rem 1.5rem;
+  transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-mango { background: var(--mango); color: var(--ink); box-shadow: 0 4px 0 #C98F00; }
+.btn-mango:hover { background: #FFC42E; }
+.btn-mango:active { box-shadow: 0 2px 0 #C98F00; }
+.btn-wa { background: var(--wa); color: #fff; box-shadow: 0 4px 0 #075A28; }
+.btn-wa:hover { background: #0A7A36; }
+.btn-wa:active { box-shadow: 0 2px 0 #075A28; }
+.btn-ink { background: var(--ink); color: #fff; }
+.btn-ink:hover { background: #1C2A72; }
+.btn-ghost { border: 2px solid currentColor; }
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+.btn-line { border: 2px solid #D5D9F2; color: var(--ink); background: #fff; }
+.btn-line:hover { border-color: var(--malecon); }
+
+/* Chat estilo WhatsApp */
+.chat {
+  background-color: #EFEAE2;
+  background-image: radial-gradient(rgba(16, 26, 77, 0.06) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.bubble {
+  position: relative;
+  max-width: 85%;
+  padding: 0.55rem 0.75rem 1.1rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  box-shadow: 0 1px 1px rgba(16, 26, 77, 0.12);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bubble-out { margin-left: auto; background: #D9FDD3; border-top-right-radius: 3px; }
+.bubble-in { background: #fff; border-top-left-radius: 3px; }
+.bubble-time {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.25rem;
+  font-size: 0.65rem;
+  color: #667085;
+}
+
+/* Teléfono de la portada */
+.phone {
+  border: 10px solid var(--ink);
+  border-radius: 40px;
+  background: var(--ink);
+  box-shadow: 18px 18px 0 var(--mango);
+}
+
+/* Entrada orquestada del chat de la portada (una sola vez al cargar) */
+.chat-step { opacity: 0; transform: translateY(10px) scale(0.98); animation: chat-in 0.45s ease-out forwards; }
+.chat-step:nth-child(1) { animation-delay: 0.3s; }
+.chat-step:nth-child(2) { animation-delay: 1.3s; }
+.chat-step:nth-child(3) { animation-delay: 2.5s; }
+.chat-step:nth-child(4) { animation-delay: 3.4s; }
+@keyframes chat-in { to { opacity: 1; transform: none; } }
+
+.typing span {
+  display: inline-block; width: 6px; height: 6px; margin: 0 1px; border-radius: 50%;
+  background: #8A91B8; animation: typing 1s infinite;
+}
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing { 50% { transform: translateY(-3px); opacity: 0.4; } }
+
+/* Estados de reserva */
+.status-pending { background: #FFF3CC; color: #7A5200; border-color: #FFD666; }
+.status-confirmed { background: #E3F5E8; color: #0A6E31; border-color: #8FD6A8; }
+.status-cancelled { background: #FFE4E8; color: #A3182B; border-color: #FFB3BD; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .chat-step { animation: none; opacity: 1; transform: none; }
+  .typing span { animation: none; }
+  .btn { transition: none; }
 }

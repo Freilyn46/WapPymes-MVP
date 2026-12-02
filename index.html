@@ -1,226 +1,214 @@
 ﻿<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WapPymes - Automatización de Citas y Pedidos por WhatsApp</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="app-config.js?v=1"></script>
-    <link rel="stylesheet" href="dist/styles.css">
-    <link rel="stylesheet" href="Global.CSS">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WapPymes | Reservas y pedidos por WhatsApp para tu negocio</title>
+  <meta name="description" content="Crea el enlace de reservas de tu negocio. Tus clientes eligen servicio, fecha y hora, y la reserva te llega por WhatsApp.">
+  <meta name="theme-color" content="#2234D6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="theme.js"></script>
+  <script src="app-config.js?v=1"></script>
+  <link rel="stylesheet" href="Global.CSS">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-[#fff7d3] font-sans text-slate-800">
+<body class="bg-cal text-ink">
 
-    <header class="bg-[#AB1509] text-white shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 py-16 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between">
-            <div class="md:w-1/2 mb-8 md:mb-0">
-                <span class="bg-emerald-500 text-xs font-semibold uppercase px-3 py-1 rounded-full tracking-wider">MVP en Desarrollo</span>
-                <h1 class="text-4xl sm:text-5xl font-extrabold mt-3 mb-4 leading-tight">Automatiza Citas y Pedidos por WhatsApp para PYMES</h1>
-                <p class="text-emerald-100 text-lg mb-6">Simplifica la atención a tus clientes. Sin complejas instalaciones: selecciona tu servicio, programa y envía el resumen directamente al WhatsApp del negocio.</p>
-                <div class="flex space-x-4">
-                    <a href="#demo" class="bg-white text-emerald-700 font-bold px-6 py-3 rounded-xl shadow hover:bg-emerald-50 transition"><i class="fa-solid fa-play mr-2"></i> Probar Demo</a>
-                    <a href="#contacto" class="border border-white text-white font-bold px-6 py-3 rounded-xl hover:bg-white/10 transition">Unirme al Lanzamiento</a>
-                    <a href="admin.html" class="border border-white/70 text-white font-bold px-6 py-3 rounded-xl hover:bg-white/10 transition">Panel del negocio</a>
-                </div>
-            </div>
-            <div class="md:w-1/2 flex justify-center">
-                <div class="bg-white/10 p-6 rounded-3xl backdrop-blur-md border border-white/20 shadow-2xl w-full max-w-md">
-                    <div class="flex items-center space-x-3 mb-4">
-                        <div class="w-3 h-3 bg-slate-300 rounded-full"></div>
-                        <div class="w-3 h-3 bg-yellow-400 rounded-full"></div>
-                        <div class="w-3 h-3 bg-emerald-400 rounded-full"></div>
-                        <span class="text-xs text-emerald-200 ml-auto">Simulador de Pedido</span>
-                    </div>
-                    <div class="space-y-3 text-slate-900">
-                        <div class="bg-white p-3 rounded-lg text-sm shadow-sm">
-                            <p class="font-bold text-emerald-700">💈 Barbería El Estilo</p>
-                            <p class="text-xs text-slate-500">Servicio seleccionado: Corte + Barba</p>
-                        </div>
-                        <div class="bg-emerald-600 text-white p-3 rounded-lg text-sm text-center font-medium shadow flex items-center justify-center space-x-2">
-                            <i class="fa-brands fa-whatsapp text-lg"></i>
-                            <span>Enviar Orden a WhatsApp (Generado Automáticamente)</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  <!-- Portada -->
+  <header class="relative overflow-hidden bg-malecon text-white">
+    <div aria-hidden="true" class="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-malecon-dark"></div>
+
+    <nav class="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <a href="index.html" class="flex items-center gap-2 font-display text-xl font-extrabold">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-mango text-ink"><i class="fa-brands fa-whatsapp"></i></span>
+        WapPymes
+      </a>
+      <div class="flex items-center gap-2 sm:gap-6">
+        <a href="#como-funciona" class="hidden text-sm font-semibold text-white/85 hover:text-white sm:inline">Cómo funciona</a>
+        <a href="#demo" class="hidden text-sm font-semibold text-white/85 hover:text-white sm:inline">Pruébalo</a>
+        <a href="admin.html" class="btn btn-ghost px-4 py-2 text-sm">Entrar al panel</a>
+      </div>
+    </nav>
+
+    <div class="grid-cols-1 relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pt-16">
+      <div>
+        <h1 class="text-[2.4rem] font-extrabold leading-[1.05] sm:text-6xl">Tus clientes reservan. A ti te llega por WhatsApp.</h1>
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">Comparte un enlace y tus clientes eligen servicio, fecha y hora desde el celular. Tú recibes la reserva lista en tu WhatsApp y la confirmas desde tu panel.</p>
+        <div class="mt-9 flex flex-wrap gap-4">
+          <a href="admin.html" class="btn btn-mango text-base">Crear mi enlace gratis</a>
+          <a href="#demo" class="btn btn-ghost text-base">Ver cómo reserva un cliente</a>
         </div>
-    </header>
+        <ul class="mt-10 flex flex-wrap gap-2 text-sm font-semibold">
+          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">💈 Barberías</li>
+          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">💅 Salones</li>
+          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">🍔 Comida</li>
+          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">🔧 Talleres</li>
+          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">🩺 Consultorios</li>
+        </ul>
+      </div>
 
-    <section class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-            <h2 class="text-3xl font-bold text-slate-900">¿Cómo Funciona el MVP?</h2>
-            <p class="text-slate-600 mt-2">Una arquitectura ligera pensada para escalar sin complicaciones.</p>
+      <!-- Teléfono: la reserva llegando al WhatsApp del negocio -->
+      <div class="mx-auto w-full max-w-[320px]" aria-label="Ejemplo de una reserva llegando por WhatsApp" role="img">
+        <div class="phone overflow-hidden">
+          <div class="flex items-center gap-3 bg-wa-dark px-4 py-3 text-white">
+            <span class="grid h-9 w-9 place-items-center rounded-full bg-mango text-lg">💈</span>
+            <div class="leading-tight">
+              <p class="text-sm font-bold">Barbería El Estilo</p>
+              <p class="text-xs text-white/75">en línea</p>
+            </div>
+          </div>
+          <div class="chat flex h-[25rem] flex-col justify-end gap-2 p-3 text-ink">
+            <div class="chat-step bubble bubble-out">Hola! Quisiera realizar la siguiente reserva:
+
+Servicio: Corte + barba
+Cliente: Carlos Méndez
+Fecha: sábado 12
+Hora: 10:30 a. m.<span class="bubble-time">10:02 ✓✓</span></div>
+            <div class="chat-step bubble bubble-in w-fit"><span class="typing" aria-hidden="true"><span></span><span></span><span></span></span></div>
+            <div class="chat-step bubble bubble-in">¡Listo, Carlos! Te esperamos el sábado a las 10:30. 👍<span class="bubble-time">10:03</span></div>
+            <div class="chat-step mx-auto rounded-full bg-wa px-3 py-1 text-xs font-bold text-white">Reserva confirmada en tu panel</div>
+          </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl font-bold mb-4">1</div>
-                <h3 class="font-bold text-lg mb-2">Panel del Negocio</h3>
-                <p class="text-slate-600 text-sm">El dueño registra sus productos o servicios, horarios disponibles y número de WhatsApp.</p>
-            </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl font-bold mb-4">2</div>
-                <h3 class="font-bold text-lg mb-2">Vista Pública del Cliente</h3>
-                <p class="text-slate-600 text-sm">Página ligera y rápida en móviles donde el cliente elige fecha, hora y lo que necesita ordenar.</p>
-            </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl font-bold mb-4">3</div>
-                <h3 class="font-bold text-lg mb-2">Conexión WhatsApp</h3>
-                <p class="text-slate-600 text-sm">Se genera un enlace directo tipo <code class="bg-slate-100 text-emerald-600 px-1 rounded">wa.me</code> con el pedido estructurado y listo para enviar.</p>
-            </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cómo funciona: es un proceso real en 3 pasos -->
+  <section id="como-funciona" class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+    <h2 class="max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">Listo en tres pasos, sin instalar nada</h2>
+    <ol class="mt-12 grid gap-10 md:grid-cols-3">
+      <li>
+        <span class="font-display text-6xl font-extrabold text-malecon">1</span>
+        <h3 class="mt-3 text-lg font-bold">Registra tu negocio</h3>
+        <p class="mt-2 leading-relaxed text-ink-soft">Pon el nombre, tu WhatsApp y los servicios con su precio y duración.</p>
+      </li>
+      <li>
+        <span class="font-display text-6xl font-extrabold text-guayaba">2</span>
+        <h3 class="mt-3 text-lg font-bold">Comparte tu enlace</h3>
+        <p class="mt-2 leading-relaxed text-ink-soft">Ponlo en tu Instagram, tu estado de WhatsApp o un código QR en el local.</p>
+      </li>
+      <li>
+        <span class="font-display text-6xl font-extrabold text-wa">3</span>
+        <h3 class="mt-3 text-lg font-bold">Recibe y confirma</h3>
+        <p class="mt-2 leading-relaxed text-ink-soft">Cada reserva te llega por WhatsApp y queda guardada en tu panel, sin horarios repetidos.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Generador de enlace -->
+  <section id="generator" class="bg-mango">
+    <div class="grid-cols-1 mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+      <div>
+        <h2 class="text-3xl font-bold leading-tight sm:text-4xl">Mira cómo quedaría tu enlace</h2>
+        <p class="mt-4 max-w-md text-lg leading-relaxed text-ink/80">Escribe el nombre de tu negocio y te mostramos la dirección que compartirías con tus clientes.</p>
+      </div>
+
+      <div class="rounded-[28px] bg-white p-6 shadow-[10px_10px_0_#101A4D] sm:p-8">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="generatorName" class="label">Nombre del negocio</label>
+            <input type="text" id="generatorName" class="field" placeholder="Barbería El Estilo">
+          </div>
+          <div>
+            <label for="generatorSlug" class="label">Enlace <span class="font-normal text-ink-faint">(opcional)</span></label>
+            <input type="text" id="generatorSlug" class="field" placeholder="barberia-el-estilo">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="generatorPhone" class="label">WhatsApp del negocio</label>
+            <input type="tel" id="generatorPhone" class="field" placeholder="809 555 1234" inputmode="tel">
+          </div>
         </div>
-    </section>
 
-    <section id="supabase-panel" class="py-10 bg-white border-b border-slate-200">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Supabase</p>
-                    <h3 class="text-xl font-bold text-slate-900">Conexión activa con el proyecto</h3>
-                </div>
-                <button id="testSupabaseBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl">Probar conexión</button>
-            </div>
-
-            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
-                    <input id="authEmail" type="email" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="negocio@ejemplo.com">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
-                    <input id="authPassword" type="password" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="••••••••">
-                </div>
-                <div class="flex items-end gap-2">
-                    <button id="signUpBtn" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl">Registrarse</button>
-                    <button id="signInBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl">Entrar</button>
-                    <button id="signOutBtn" class="flex-1 bg-white border border-slate-300 text-slate-700 font-bold py-2 px-4 rounded-xl">Salir</button>
-                </div>
-            </div>
-
-            <p id="supabaseStatus" class="mt-3 text-sm text-slate-600">Conectando con Supabase…</p>
-            <p id="authStatus" class="mt-2 text-sm text-slate-600">No has iniciado sesión todavía.</p>
-            <a href="admin.html" class="mt-3 inline-block text-sm font-semibold text-emerald-700 hover:underline">Abrir panel del negocio →</a>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button id="generateBtn" type="button" class="btn btn-ink">Ver mi enlace</button>
+          <button id="saveLinkBtn" type="button" class="btn btn-line">Guardar en mi panel</button>
         </div>
-    </section>
 
-    <section id="generator" class="py-16 bg-[#fff7d3]">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-8">
-                <h2 class="text-2xl font-bold text-slate-900">Generador de Link Personalizado</h2>
-                <p class="text-slate-600 mt-2">Crea un enlace corto y fácil de compartir para tu negocio.</p>
-            </div>
-
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre del Negocio</label>
-                        <input type="text" id="generatorName" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. Peluqueria El Estilo">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Slug personalizado (opcional)</label>
-                        <input type="text" id="generatorSlug" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. peluqueria-el-estilo">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-sm font-medium text-slate-700 mb-1">WhatsApp del negocio</label>
-                        <input type="tel" id="generatorPhone" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. 18095551234" required>
-                    </div>
-                </div>
-
-                <div class="flex gap-3">
-                    <button id="generateBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl">Generar Link</button>
-                    <button id="saveLinkBtn" class="bg-white border border-emerald-600 text-emerald-600 font-bold py-2 px-4 rounded-xl">Guardar (Supabase)</button>
-                </div>
-
-                <div id="genStatus" class="mt-4 text-sm text-slate-600"></div>
-
-                <div class="mt-4 p-4 bg-slate-100 rounded-lg border border-slate-200">
-                    <p class="text-xs font-semibold text-slate-500 uppercase mb-2">Enlace generado</p>
-                    <div class="flex items-center justify-between gap-3">
-                        <a id="generatedLink" class="text-emerald-700 break-words" href="#" aria-disabled="true">Genera un enlace para verlo aquí</a>
-                        <div class="flex items-center gap-2">
-                            <button id="copyLinkBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded">Copiar</button>
-                        </div>
-                    </div>
-                    <p class="mt-2 text-xs text-slate-500">Nota: para persistir el slug, configura tu `.env` y crea la tabla `businesses` en Supabase.</p>
-                </div>
-            </div>
+        <div class="mt-6 flex items-center gap-3 rounded-2xl bg-malecon-soft p-3 pl-4">
+          <i class="fa-solid fa-link text-malecon"></i>
+          <a id="generatedLink" class="min-w-0 flex-1 truncate font-semibold text-malecon" href="#" aria-disabled="true">Tu enlace aparecerá aquí</a>
+          <button id="copyLinkBtn" type="button" class="btn btn-ink px-4 py-2 text-sm">Copiar</button>
         </div>
-    </section>
+        <p id="genStatus" class="mt-3 text-sm" role="status"></p>
+      </div>
+    </div>
+  </section>
 
-    <section id="demo" class="py-16 bg-[#AB1509] text-white">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-10">
-                <h2 class="text-3xl font-bold">Prueba el Simulador de Enlace WhatsApp</h2>
-                <p class="text-emerald-200 mt-2">Completa los datos como lo haría un cliente y genera el enlace automático.</p>
-            </div>
+  <!-- Demo: el cliente reserva -->
+  <section id="demo" class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+    <h2 class="max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">Así reserva tu cliente</h2>
+    <p class="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">Llena el formulario como si fueras un cliente. El mensaje de WhatsApp que se genera es exactamente lo que recibiría el negocio.</p>
 
-            <div class="bg-white text-slate-800 p-8 rounded-3xl shadow-2xl">
-                <form id="orderForm" class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Nombre del Negocio (o Teléfono WhatsApp)</label>
-                            <input type="text" id="businessPhone" value="8094934339" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. 8095551234" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Servicio o Producto</label>
-                            <select id="serviceName" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
-                                <option value="Corte de pelo + Barba">Corte de pelo + Barba ($500)</option>
-                                <option value="Manicure y Pedicure">Manicure y Pedicure ($800)</option>
-                                <option value="Hamburguesa Doble Especial">Hamburguesa Doble Especial ($350)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Fecha de Reserva/Pedido</label>
-                            <input type="date" id="orderDate" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Hora</label>
-                            <input type="time" id="orderTime" value="16:00" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" required>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre del Cliente</label>
-                        <input type="text" id="clientName" value="Juan Pérez" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Tu nombre" required>
-                    </div>
-
-                    <div class="pt-4">
-                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl transition flex items-center justify-center space-x-2 shadow-lg">
-                            <i class="fa-brands fa-whatsapp text-xl"></i>
-                            <span>Generar y Abrir Enlace de WhatsApp</span>
-                        </button>
-                    </div>
-                </form>
-
-                <div class="mt-8 bg-slate-100 p-4 rounded-xl border border-slate-200">
-                    <p class="text-xs font-bold text-slate-500 uppercase mb-1">Mensaje estructurado que se enviará:</p>
-                    <pre id="previewMessage" class="text-xs text-slate-700 whitespace-pre-wrap bg-white p-3 rounded border border-slate-200 font-mono"></pre>
-                </div>
-            </div>
+    <div class="grid-cols-1 mt-12 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <form id="orderForm" class="space-y-5 rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="businessPhone" class="label">WhatsApp del negocio</label>
+            <input type="tel" id="businessPhone" value="8094934339" class="field" placeholder="809 555 1234" required>
+          </div>
+          <div>
+            <label for="serviceName" class="label">Servicio</label>
+            <select id="serviceName" class="field">
+              <option value="Corte de pelo + Barba">Corte de pelo + barba (RD$500)</option>
+              <option value="Manicure y Pedicure">Manicure y pedicure (RD$800)</option>
+              <option value="Hamburguesa Doble Especial">Hamburguesa doble especial (RD$350)</option>
+            </select>
+          </div>
         </div>
-    </section>
-
-    <section id="contacto" class="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h2 class="text-3xl font-bold text-slate-900 mb-4">Sobre el Creador</h2>
-        <p class="text-slate-600 max-w-xl mx-auto mb-8">Hola, soy <strong>Freilyn</strong>. Estoy desarrollando este MVP escalable utilizando tecnologías modernas (Frontend con Next.js/Vue/Tailwind, Backend Node/Python y bases de datos Supabase).</p>
-
-        <div class="inline-block bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-            <p class="text-slate-700 font-medium">¿Interesado en probar la plataforma para tu PYME?</p>
-            <a href="mailto:freilynhernandes472@gmail.com" class="inline-block mt-3 text-emerald-600 font-bold hover:underline">
-                <i class="fa-solid fa-envelope mr-2"></i>freilynhernandes472@gmail.com
-            </a>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="orderDate" class="label">Fecha</label>
+            <input type="date" id="orderDate" class="field" required>
+          </div>
+          <div>
+            <label for="orderTime" class="label">Hora</label>
+            <input type="time" id="orderTime" value="16:00" class="field" required>
+          </div>
         </div>
-    </section>
+        <div>
+          <label for="clientName" class="label">Tu nombre</label>
+          <input type="text" id="clientName" value="Juan Pérez" class="field" placeholder="Tu nombre" required>
+        </div>
+        <button type="submit" class="btn btn-wa w-full text-base">
+          <i class="fa-brands fa-whatsapp text-xl"></i>
+          Enviar reserva por WhatsApp
+        </button>
+      </form>
 
-    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-sm">
-        <p>&copy; 2026 Freilyn. Todos los derechos reservados. Plataforma de automatización de citas y pedidos para PYMES.</p>
-    </footer>
+      <div class="overflow-hidden rounded-[28px] ring-2 ring-malecon-soft">
+        <div class="flex items-center gap-3 bg-wa-dark px-5 py-3 text-white">
+          <i class="fa-brands fa-whatsapp text-xl"></i>
+          <p class="text-sm font-bold">Mensaje que recibe el negocio</p>
+        </div>
+        <div class="chat flex min-h-[18rem] flex-col justify-end p-4">
+          <pre id="previewMessage" class="bubble bubble-out font-sans"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase.js"></script>
-    <script src="main.js"></script>
+  <!-- Contacto -->
+  <section id="contacto" class="bg-ink text-white">
+    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-16 sm:px-8 md:flex-row md:items-center md:justify-between">
+      <div class="max-w-xl">
+        <h2 class="text-2xl font-bold leading-tight sm:text-3xl">¿Quieres probarlo en tu negocio?</h2>
+        <p class="mt-3 leading-relaxed text-white/75">Soy Freilyn y estoy construyendo WapPymes para las pymes dominicanas. Escríbeme y te ayudo a dejar tu enlace funcionando.</p>
+      </div>
+      <a href="mailto:freilynhernandes472@gmail.com" class="btn btn-mango shrink-0">
+        <i class="fa-solid fa-envelope"></i> Escribirle a Freilyn
+      </a>
+    </div>
+  </section>
+
+  <footer class="bg-ink py-6 text-center text-sm text-white/55">
+    <p>&copy; 2026 WapPymes. Reservas y pedidos por WhatsApp para pymes.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>

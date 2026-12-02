@@ -105,7 +105,7 @@
   }
 
   async function ensureLoggedIn(statusElement = document.getElementById('authStatus')) {
-    const client = ensureSupabaseReady(document.getElementById('supabaseStatus'));
+    const client = ensureSupabaseReady(document.getElementById('supabaseStatus') || statusElement);
     if (!client) return null;
 
     const user = window.SB ? await window.SB.getCurrentUser() : await client.auth.getUser().then((res) => res.data?.user ?? null);
@@ -129,11 +129,8 @@
     if (authUserEmail && user) authUserEmail.textContent = user.email || 'usuario';
 
     if (saveLinkBtn) {
-      const isAllowed = !!user;
-      saveLinkBtn.disabled = !isAllowed;
-      saveLinkBtn.classList.toggle('opacity-50', !isAllowed);
-      saveLinkBtn.classList.toggle('cursor-not-allowed', !isAllowed);
-      saveLinkBtn.title = isAllowed ? 'Guardar negocio en Supabase' : 'Inicia sesión para guardar';
+      saveLinkBtn.dataset.mode = user ? 'save' : 'login';
+      saveLinkBtn.textContent = user ? 'Guardar en mi panel' : 'Crear cuenta para guardarlo';
     }
   }
 
@@ -300,6 +297,27 @@
       generateWhatsAppLink();
     });
 
+    // Demo: fecha de hoy por defecto y vista previa del mensaje mientras se escribe.
+    const demoDate = document.getElementById('orderDate');
+    if (orderForm && demoDate && !demoDate.value) {
+      const now = new Date();
+      demoDate.value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    }
+    const updateDemoPreview = () => {
+      const preview = document.getElementById('previewMessage');
+      if (!preview) return;
+      preview.textContent = getReservationMessage({
+        service: document.getElementById('serviceName')?.selectedOptions?.[0]?.textContent || 'Servicio',
+        date: document.getElementById('orderDate')?.value || '',
+        time: document.getElementById('orderTime')?.value || '',
+        client: document.getElementById('clientName')?.value || 'Cliente',
+        businessName: 'Mi negocio'
+      });
+    };
+    orderForm?.addEventListener('input', updateDemoPreview);
+    orderForm?.addEventListener('change', updateDemoPreview);
+    if (orderForm) updateDemoPreview();
+
     generateBtn?.addEventListener('click', () => {
       const name = generatorName?.value.trim() || '';
       const custom = generatorSlug?.value.trim() || '';
@@ -317,7 +335,7 @@
         generatedLink.dataset.generated = 'true';
         generatedLink.removeAttribute('aria-disabled');
       }
-      setStatus(genStatus, 'Link generado. Inicia sesión para guardarlo en Supabase.');
+      setStatus(genStatus, 'Así se vería tu enlace. Guárdalo en tu panel para empezar a recibir reservas.');
     });
 
     copyLinkBtn?.addEventListener('click', async () => {
@@ -335,6 +353,10 @@
     });
 
     saveLinkBtn?.addEventListener('click', async () => {
+      if (saveLinkBtn.dataset.mode === 'login') {
+        window.location.href = 'admin.html';
+        return;
+      }
       const slug = slugify(generatorSlug?.value.trim() || generatorName?.value.trim() || '');
       const businessName = generatorName?.value.trim() || 'Mi negocio';
       const whatsappPhone = normalizePhone(generatorPhone?.value || '');
@@ -348,7 +370,7 @@
         return;
       }
 
-      const user = await ensureLoggedIn(authStatusEl);
+      const user = await ensureLoggedIn(authStatusEl || genStatus);
       if (!user) return;
 
       try {
@@ -365,7 +387,7 @@
         }
         if (error) throw error;
 
-        setStatus(genStatus, 'Link guardado en Supabase correctamente.');
+        setStatus(genStatus, 'Enlace guardado en tu panel.');
         console.log('Business saved:', data);
       } catch (error) {
         console.error(error);

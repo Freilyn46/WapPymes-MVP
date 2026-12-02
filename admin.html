@@ -3,81 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WapPymes | Panel del negocio</title>
+  <title>Panel del negocio | WapPymes</title>
+  <meta name="theme-color" content="#2234D6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="Global.CSS">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="app-config.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
 </head>
-<body class="min-h-screen bg-[#fff7d3] text-slate-800">
-  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-    <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">WapPymes</p>
-        <h1 class="mt-1 text-3xl font-black">Panel del negocio</h1>
+<body class="min-h-screen bg-cal text-ink">
+  <header class="bg-malecon text-white">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+      <a href="index.html" class="flex items-center gap-2 font-display text-lg font-extrabold">
+        <span class="grid h-8 w-8 place-items-center rounded-lg bg-mango text-ink"><i class="fa-brands fa-whatsapp"></i></span>
+        WapPymes
+      </a>
+      <div id="sessionBar" class="flex items-center gap-3 text-sm">
+        <span class="hidden text-white/80 sm:inline" id="userEmail"></span>
+        <button id="signOut" class="btn btn-ghost hidden px-4 py-1.5 text-sm">Cerrar sesión</button>
       </div>
-      <a href="index.html" class="text-sm font-semibold text-emerald-700 hover:underline">Ver página pública</a>
-    </header>
+    </div>
+  </header>
 
-    <p id="appStatus" class="mb-6 hidden rounded-xl p-3 text-sm" role="status"></p>
+  <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+    <p id="appStatus" class="mb-6 hidden rounded-2xl p-4 text-sm font-semibold" role="status"></p>
 
-    <section id="authView" class="mx-auto max-w-md rounded-2xl bg-white p-6 shadow-sm">
-      <h2 id="authTitle" class="text-xl font-bold">Iniciar sesión</h2>
-      <p class="mt-1 text-sm text-slate-500">Administra tu negocio, servicios y reservas.</p>
-      <form id="authForm" class="mt-6 space-y-4">
-        <input id="authEmail" type="email" required placeholder="Correo" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-        <input id="authPassword" type="password" required minlength="6" placeholder="Contraseña (mínimo 6 caracteres)" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-        <label class="flex items-center gap-2 text-sm text-slate-600">
-          <input id="rememberEmail" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-emerald-600">
-          Recordar mi correo en este dispositivo
-        </label>
-        <button id="authSubmit" class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">Iniciar sesión</button>
-      </form>
-      <button id="authToggle" class="mt-4 w-full text-sm text-slate-500 hover:text-slate-800">¿No tienes cuenta? Crear una</button>
+    <!-- Acceso -->
+    <section id="authView" class="mx-auto grid max-w-4xl overflow-hidden rounded-[28px] bg-white ring-2 ring-malecon-soft md:grid-cols-2">
+      <div class="relative hidden overflow-hidden bg-mango p-10 md:block">
+        <div aria-hidden="true" class="absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-guayaba"></div>
+        <h2 class="relative text-3xl font-extrabold leading-tight">Tu agenda, ordenada y en WhatsApp</h2>
+        <p class="relative mt-4 leading-relaxed text-ink/80">Desde aquí registras tu negocio, agregas servicios y confirmas las reservas que te llegan.</p>
+      </div>
+      <div class="p-6 sm:p-10">
+        <h1 id="authTitle" class="text-2xl font-bold">Iniciar sesión</h1>
+        <p class="mt-2 text-ink-soft">Entra para administrar tu negocio.</p>
+        <form id="authForm" class="mt-6 space-y-4">
+          <div>
+            <label for="authEmail" class="label">Correo</label>
+            <input id="authEmail" type="email" required autocomplete="email" placeholder="tu@negocio.com" class="field">
+          </div>
+          <div>
+            <label for="authPassword" class="label">Contraseña</label>
+            <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" class="field">
+          </div>
+          <label class="flex items-center gap-2 text-sm text-ink-soft">
+            <input id="rememberEmail" type="checkbox" class="h-4 w-4 rounded accent-[#2234D6]">
+            Recordar mi correo en este dispositivo
+          </label>
+          <button id="authSubmit" class="btn btn-mango w-full">Iniciar sesión</button>
+        </form>
+        <button id="authToggle" class="mt-5 w-full text-sm font-semibold text-malecon hover:underline">¿No tienes cuenta? Crear una</button>
+      </div>
     </section>
 
+    <!-- Panel -->
     <section id="panelView" class="hidden space-y-6">
-      <div class="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm">
-        <p class="text-sm text-slate-600">Sesión: <strong id="userEmail"></strong></p>
-        <button id="signOut" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Cerrar sesión</button>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="text-3xl font-extrabold leading-tight sm:text-4xl">Tu negocio</h1>
+          <p id="publicLink" class="mt-2 text-ink-soft"></p>
+        </div>
       </div>
 
+      <!-- Reservas primero: es lo que el dueño revisa cada día -->
+      <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">Reservas</h2>
+            <p id="bookingSummary" class="text-sm text-ink-soft">Cambia el estado de cada reserva cuando la confirmes o la canceles.</p>
+          </div>
+          <button id="refreshBookings" class="btn btn-line px-4 py-2 text-sm"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+        </div>
+        <div id="bookingsList" class="mt-6 overflow-x-auto"></div>
+      </section>
+
       <div class="grid gap-6 lg:grid-cols-2">
-        <section class="rounded-2xl bg-white p-6 shadow-sm">
+        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
           <h2 class="text-xl font-bold">Datos del negocio</h2>
-          <form id="businessForm" class="mt-5 space-y-4">
-            <input id="businessName" required placeholder="Nombre del negocio" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-            <input id="businessSlug" placeholder="Enlace (opcional, se crea con el nombre)" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-            <input id="businessPhone" required placeholder="WhatsApp: 8095551234" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-            <textarea id="businessDescription" rows="3" placeholder="Descripción breve" class="w-full rounded-xl border border-slate-300 px-4 py-3"></textarea>
-            <button class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">Guardar negocio</button>
+          <form id="businessForm" class="mt-6 space-y-4">
+            <div>
+              <label for="businessName" class="label">Nombre</label>
+              <input id="businessName" required placeholder="Barbería El Estilo" class="field">
+            </div>
+            <div>
+              <label for="businessSlug" class="label">Enlace <span class="font-normal text-ink-faint">(se crea con el nombre si lo dejas vacío)</span></label>
+              <input id="businessSlug" placeholder="barberia-el-estilo" class="field">
+            </div>
+            <div>
+              <label for="businessPhone" class="label">WhatsApp donde recibes las reservas</label>
+              <input id="businessPhone" required inputmode="tel" placeholder="809 555 1234" class="field">
+            </div>
+            <div>
+              <label for="businessDescription" class="label">Descripción <span class="font-normal text-ink-faint">(opcional)</span></label>
+              <textarea id="businessDescription" rows="3" placeholder="Cortes clásicos y modernos en el centro de Santiago" class="field"></textarea>
+            </div>
+            <button class="btn btn-mango w-full">Guardar negocio</button>
           </form>
-          <p id="publicLink" class="mt-4 text-sm text-slate-500"></p>
         </section>
 
-        <section class="rounded-2xl bg-white p-6 shadow-sm">
-          <h2 class="text-xl font-bold">Agregar servicio</h2>
-          <form id="serviceForm" class="mt-5 space-y-4">
-            <input id="serviceName" required placeholder="Nombre del servicio" class="w-full rounded-xl border border-slate-300 px-4 py-3">
-            <textarea id="serviceDescription" rows="2" placeholder="Descripción (opcional)" class="w-full rounded-xl border border-slate-300 px-4 py-3"></textarea>
-            <div class="grid grid-cols-2 gap-3">
-              <input id="servicePrice" type="number" min="0" step="0.01" placeholder="Precio" class="rounded-xl border border-slate-300 px-4 py-3">
-              <input id="serviceDuration" type="number" min="1" placeholder="Minutos" class="rounded-xl border border-slate-300 px-4 py-3">
+        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+          <h2 class="text-xl font-bold">Servicios</h2>
+          <form id="serviceForm" class="mt-6 space-y-4">
+            <div>
+              <label for="serviceName" class="label">Nombre del servicio</label>
+              <input id="serviceName" required placeholder="Corte + barba" class="field">
             </div>
-            <button class="w-full rounded-xl bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700">Agregar servicio</button>
+            <div>
+              <label for="serviceDescription" class="label">Descripción <span class="font-normal text-ink-faint">(opcional)</span></label>
+              <textarea id="serviceDescription" rows="2" class="field"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="servicePrice" class="label">Precio (RD$)</label>
+                <input id="servicePrice" type="number" min="0" step="0.01" placeholder="500" class="field">
+              </div>
+              <div>
+                <label for="serviceDuration" class="label">Minutos</label>
+                <input id="serviceDuration" type="number" min="1" placeholder="30" class="field">
+              </div>
+            </div>
+            <button class="btn btn-ink w-full"><i class="fa-solid fa-plus"></i> Agregar servicio</button>
           </form>
           <div id="servicesList" class="mt-6 space-y-3"></div>
         </section>
       </div>
-
-      <section class="rounded-2xl bg-white p-6 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 class="text-xl font-bold">Reservas recibidas</h2><p class="text-sm text-slate-500">Actualiza el estado de cada solicitud.</p></div>
-          <button id="refreshBookings" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Actualizar</button>
-        </div>
-        <div id="bookingsList" class="mt-5 overflow-x-auto"></div>
-      </section>
     </section>
   </main>
   <script src="admin.js"></script>
