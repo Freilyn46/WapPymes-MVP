@@ -17,21 +17,21 @@
   <header class="relative overflow-hidden bg-malecon pb-28 text-white">
     <div aria-hidden="true" class="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-malecon-dark"></div>
     <div aria-hidden="true" class="pointer-events-none absolute right-24 top-28 hidden h-20 w-20 rounded-full bg-mango md:block"></div>
-    <div class="relative mx-auto max-w-5xl px-5 pt-10 sm:px-8">
-      <p class="text-sm font-semibold text-white/80"><i class="fa-regular fa-calendar-check mr-1"></i> Reserva en línea</p>
+    <div class="relative mx-auto max-w-5xl px-5 pt-6 sm:px-8">
+      <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white/85 ring-1 ring-white/25"><i class="fa-regular fa-calendar-check"></i> Reserva en línea</p>
       <h1 id="businessName" class="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] sm:text-5xl">Cargando negocio...</h1>
       <p id="businessMeta" class="mt-4 max-w-xl text-lg leading-relaxed text-white/85">Elige tu servicio, fecha y hora. Registraremos tu cita y enviaremos el mensaje por WhatsApp.</p>
     </div>
   </header>
 
-  <main class="grid-cols-1 relative mx-auto -mt-20 grid max-w-5xl gap-6 px-5 pb-16 sm:px-8 lg:grid-cols-[1.15fr_0.85fr]">
+  <main class="grid-cols-1 relative mx-auto -mt-20 grid max-w-5xl gap-6 px-5 pb-20 sm:px-8 lg:grid-cols-[1.15fr_0.85fr]">
     <section class="rounded-[28px] bg-white p-6 shadow-[8px_8px_0_#FFB800] ring-2 ring-malecon-soft sm:p-8">
       <h2 class="text-xl font-bold">Tus datos</h2>
       <form id="businessReservationForm" class="mt-6 space-y-5">
         <input type="hidden" id="businessPhone" />
 
         <div>
-          <label for="serviceName" class="label">Servicio</label>
+          <label for="serviceName" class="label">Servicio o producto</label>
           <select id="serviceName" class="field">
             <option value="">Sin servicio específico</option>
           </select>
@@ -54,8 +54,8 @@
             <input type="date" id="orderDate" class="field" required />
           </div>
           <div>
-            <label for="orderTime" class="label">Hora</label>
-            <input type="time" id="orderTime" class="field" required />
+            <label for="orderTime" class="label">Hora libre</label>
+            <select id="orderTime" class="field" required disabled><option value="">Elige primero una fecha</option></select>
           </div>
         </div>
 
@@ -83,8 +83,14 @@
     </aside>
   </main>
 
-  <footer class="pb-8 text-center text-sm text-ink-faint">
-    Reservas con <a href="index.html" class="font-semibold text-malecon hover:underline">WapPymes</a>
+  <footer class="site-footer">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
+      <a href="index.html" class="brand text-base">
+        <span class="brand-mark h-8 w-8 text-base"><i class="fa-brands fa-whatsapp"></i></span>
+        WapPymes
+      </a>
+      <p>Reservas en línea con WapPymes.</p>
+    </div>
   </footer>
 
   <script src="app-config.js?v=1"></script>

@@ -16,11 +16,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
 </head>
-<body class="min-h-screen bg-cal text-ink">
+<body class="flex min-h-screen flex-col bg-cal text-ink">
   <header class="bg-malecon text-white">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-      <a href="index.html" class="flex items-center gap-2 font-display text-lg font-extrabold">
-        <span class="grid h-8 w-8 place-items-center rounded-lg bg-mango text-ink"><i class="fa-brands fa-whatsapp"></i></span>
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+      <a href="index.html" class="brand">
+        <span class="brand-mark"><i class="fa-brands fa-whatsapp"></i></span>
         WapPymes
       </a>
       <div id="sessionBar" class="flex items-center gap-3 text-sm">
@@ -30,7 +30,7 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+  <main class="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">
     <p id="appStatus" class="mb-6 hidden rounded-2xl p-4 text-sm font-semibold" role="status"></p>
 
     <!-- Acceso -->
@@ -133,8 +133,72 @@
           <div id="servicesList" class="mt-6 space-y-3"></div>
         </section>
       </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+          <h2 class="text-xl font-bold">Horario de atención</h2>
+          <p class="mt-1 text-sm text-ink-soft">Tus clientes solo podrán elegir horas libres dentro de este horario.</p>
+          <form id="hoursForm" class="mt-6 space-y-5">
+            <fieldset>
+              <legend class="label">Días que atiendes</legend>
+              <div id="openDays" class="flex flex-wrap gap-2">
+                <label class="day-toggle"><input type="checkbox" value="1"><span>Lun</span></label>
+                <label class="day-toggle"><input type="checkbox" value="2"><span>Mar</span></label>
+                <label class="day-toggle"><input type="checkbox" value="3"><span>Mié</span></label>
+                <label class="day-toggle"><input type="checkbox" value="4"><span>Jue</span></label>
+                <label class="day-toggle"><input type="checkbox" value="5"><span>Vie</span></label>
+                <label class="day-toggle"><input type="checkbox" value="6"><span>Sáb</span></label>
+                <label class="day-toggle"><input type="checkbox" value="7"><span>Dom</span></label>
+              </div>
+            </fieldset>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="openTime" class="label">Abre</label>
+                <input id="openTime" type="time" value="09:00" required class="field">
+              </div>
+              <div>
+                <label for="closeTime" class="label">Cierra</label>
+                <input id="closeTime" type="time" value="18:00" required class="field">
+              </div>
+            </div>
+            <div>
+              <label for="slotMinutes" class="label">Una cita cada</label>
+              <select id="slotMinutes" class="field">
+                <option value="15">15 minutos</option>
+                <option value="20">20 minutos</option>
+                <option value="30" selected>30 minutos</option>
+                <option value="45">45 minutos</option>
+                <option value="60">1 hora</option>
+                <option value="90">1 hora y media</option>
+                <option value="120">2 horas</option>
+              </select>
+            </div>
+            <button class="btn btn-mango w-full">Guardar horario</button>
+          </form>
+        </section>
+
+        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+          <h2 class="text-xl font-bold">Código QR para tu local</h2>
+          <p class="mt-1 text-sm text-ink-soft">Imprímelo y ponlo en el mostrador o la puerta. Al escanearlo, el cliente abre tu página de reservas.</p>
+          <div id="qrBox" class="mt-6 flex flex-col items-center gap-5">
+            <canvas id="qrCanvas" width="600" height="760" class="w-full max-w-[260px] rounded-2xl ring-2 ring-malecon-soft" aria-label="Código QR de tu página de reservas" role="img"></canvas>
+            <button id="downloadQr" type="button" class="btn btn-ink w-full"><i class="fa-solid fa-download"></i> Descargar QR</button>
+          </div>
+          <p id="qrEmpty" class="mt-6 hidden rounded-2xl border-2 border-dashed border-malecon-soft p-6 text-center text-sm text-ink-soft">Guarda los datos de tu negocio para generar tu código QR.</p>
+        </section>
+      </div>
     </section>
   </main>
+  <footer class="site-footer">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
+      <a href="index.html" class="brand text-base">
+        <span class="brand-mark h-8 w-8 text-base"><i class="fa-brands fa-whatsapp"></i></span>
+        WapPymes
+      </a>
+      <p>&copy; 2026 WapPymes. Panel del negocio.</p>
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

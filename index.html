@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WapPymes | Reservas y pedidos por WhatsApp para tu negocio</title>
-  <meta name="description" content="Crea el enlace de reservas de tu negocio. Tus clientes eligen servicio, fecha y hora, y la reserva te llega por WhatsApp.">
+  <meta name="description" content="Crea el enlace de reservas de tu negocio. Tus clientes eligen servicio y una hora libre, y la reserva te llega por WhatsApp.">
   <meta name="theme-color" content="#2234D6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,39 +19,33 @@
 
   <!-- Portada -->
   <header class="relative overflow-hidden bg-malecon text-white">
-    <div aria-hidden="true" class="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-malecon-dark"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-malecon-dark"></div>
 
-    <nav class="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-      <a href="index.html" class="flex items-center gap-2 font-display text-xl font-extrabold">
-        <span class="grid h-9 w-9 place-items-center rounded-xl bg-mango text-ink"><i class="fa-brands fa-whatsapp"></i></span>
+    <nav class="site-nav relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <a href="index.html" class="brand">
+        <span class="brand-mark"><i class="fa-brands fa-whatsapp"></i></span>
         WapPymes
       </a>
       <div class="flex items-center gap-2 sm:gap-6">
-        <a href="#como-funciona" class="hidden text-sm font-semibold text-white/85 hover:text-white sm:inline">Cómo funciona</a>
-        <a href="#demo" class="hidden text-sm font-semibold text-white/85 hover:text-white sm:inline">Pruébalo</a>
+        <a href="#incluye" class="hidden text-sm font-semibold text-white/85 hover:text-white md:inline">Qué incluye</a>
+        <a href="#demo" class="hidden text-sm font-semibold text-white/85 hover:text-white md:inline">Pruébalo</a>
+        <a href="#preguntas" class="hidden text-sm font-semibold text-white/85 hover:text-white md:inline">Preguntas</a>
         <a href="admin.html" class="btn btn-ghost px-4 py-2 text-sm">Entrar al panel</a>
       </div>
     </nav>
 
-    <div class="grid-cols-1 relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pt-16">
+    <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-16 px-5 pb-28 pt-8 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:pt-14">
       <div>
-        <h1 class="text-[2.4rem] font-extrabold leading-[1.05] sm:text-6xl">Tus clientes reservan. A ti te llega por WhatsApp.</h1>
-        <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">Comparte un enlace y tus clientes eligen servicio, fecha y hora desde el celular. Tú recibes la reserva lista en tu WhatsApp y la confirmas desde tu panel.</p>
-        <div class="mt-9 flex flex-wrap gap-4">
-          <a href="admin.html" class="btn btn-mango text-base">Crear mi enlace gratis</a>
-          <a href="#demo" class="btn btn-ghost text-base">Ver cómo reserva un cliente</a>
+        <h1 class="hero-title">Tus clientes reservan. A&nbsp;ti te llega por WhatsApp.</h1>
+        <p class="mt-7 max-w-xl text-lg leading-relaxed text-white/85 sm:text-xl">Comparte un enlace y tus clientes eligen servicio y una hora libre desde el celular. Tú recibes la reserva en tu WhatsApp y la confirmas desde tu panel.</p>
+        <div class="mt-10 flex flex-wrap gap-4">
+          <a href="admin.html" class="btn btn-mango px-7 py-4 text-lg">Crear mi enlace gratis</a>
+          <a href="#demo" class="btn btn-ghost px-7 py-4 text-lg">Ver cómo reserva un cliente</a>
         </div>
-        <ul class="mt-10 flex flex-wrap gap-2 text-sm font-semibold">
-          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">💈 Barberías</li>
-          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">💅 Salones</li>
-          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">🍔 Comida</li>
-          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">🔧 Talleres</li>
-          <li class="rounded-full bg-white/10 px-4 py-1.5 ring-1 ring-white/25">🩺 Consultorios</li>
-        </ul>
       </div>
 
-      <!-- Teléfono: la reserva llegando al WhatsApp del negocio -->
-      <div class="mx-auto w-full max-w-[320px]" aria-label="Ejemplo de una reserva llegando por WhatsApp" role="img">
+      <!-- Teléfono + tarjeta del panel: las dos caras de una reserva -->
+      <div class="relative mx-auto w-full max-w-[330px]" aria-label="Ejemplo: una reserva llega por WhatsApp y aparece confirmada en el panel" role="img">
         <div class="phone overflow-hidden">
           <div class="flex items-center gap-3 bg-wa-dark px-4 py-3 text-white">
             <span class="grid h-9 w-9 place-items-center rounded-full bg-mango text-lg">💈</span>
@@ -60,54 +54,122 @@
               <p class="text-xs text-white/75">en línea</p>
             </div>
           </div>
-          <div class="chat flex h-[25rem] flex-col justify-end gap-2 p-3 text-ink">
+          <div class="chat flex h-[30rem] flex-col justify-end gap-2 p-3 pb-[7.5rem] text-ink">
             <div class="chat-step bubble bubble-out">Hola! Quisiera realizar la siguiente reserva:
 
+Negocio: Barbería El Estilo
 Servicio: Corte + barba
 Cliente: Carlos Méndez
-Fecha: sábado 12
+Fecha: sábado, 12 de diciembre
 Hora: 10:30 a. m.<span class="bubble-time">10:02 ✓✓</span></div>
             <div class="chat-step bubble bubble-in w-fit"><span class="typing" aria-hidden="true"><span></span><span></span><span></span></span></div>
-            <div class="chat-step bubble bubble-in">¡Listo, Carlos! Te esperamos el sábado a las 10:30. 👍<span class="bubble-time">10:03</span></div>
-            <div class="chat-step mx-auto rounded-full bg-wa px-3 py-1 text-xs font-bold text-white">Reserva confirmada en tu panel</div>
+            <div class="chat-step bubble bubble-in">¡Hola, Carlos! Tu reserva está confirmada para el sábado a las 10:30. ¡Te esperamos! 👍<span class="bubble-time">10:03</span></div>
           </div>
+        </div>
+
+        <div class="panel-peek chat-step">
+          <div class="flex items-center justify-between">
+            <p class="font-display text-sm font-bold">Reservas de hoy</p>
+            <span class="rounded-full bg-malecon-soft px-2 py-0.5 text-xs font-bold text-malecon">3</span>
+          </div>
+          <ul class="mt-3 space-y-2 text-xs">
+            <li class="flex items-center justify-between gap-2"><span><strong>Carlos M.</strong> 10:30</span><span class="status-confirmed rounded-full border-2 px-2 py-0.5 font-bold">Confirmada</span></li>
+            <li class="flex items-center justify-between gap-2"><span><strong>Luis P.</strong> 11:00</span><span class="status-pending rounded-full border-2 px-2 py-0.5 font-bold">Pendiente</span></li>
+            <li class="flex items-center justify-between gap-2"><span><strong>Ana R.</strong> 11:30</span><span class="status-pending rounded-full border-2 px-2 py-0.5 font-bold">Pendiente</span></li>
+          </ul>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Cómo funciona: es un proceso real en 3 pasos -->
-  <section id="como-funciona" class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-    <h2 class="max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">Listo en tres pasos, sin instalar nada</h2>
-    <ol class="mt-12 grid gap-10 md:grid-cols-3">
-      <li>
-        <span class="font-display text-6xl font-extrabold text-malecon">1</span>
-        <h3 class="mt-3 text-lg font-bold">Registra tu negocio</h3>
-        <p class="mt-2 leading-relaxed text-ink-soft">Pon el nombre, tu WhatsApp y los servicios con su precio y duración.</p>
+  <!-- Franja de rubros -->
+  <section aria-label="Negocios que pueden usar WapPymes" class="border-y-4 border-ink bg-mango">
+    <ul class="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 py-6 font-display text-lg font-bold sm:justify-between sm:text-2xl">
+      <li>💈 Barberías</li>
+      <li>💅 Salones</li>
+      <li>🍔 Comida</li>
+      <li>🔧 Talleres</li>
+      <li>🩺 Consultorios</li>
+    </ul>
+  </section>
+
+  <!-- Cómo funciona: un proceso real en 3 pasos -->
+  <section id="como-funciona" class="mx-auto max-w-6xl px-5 py-24 sm:px-8">
+    <h2 class="section-title max-w-2xl">Listo en tres pasos, sin instalar nada</h2>
+    <ol class="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3">
+      <li class="border-t-4 border-malecon pt-6">
+        <span class="font-display text-7xl font-extrabold leading-none text-malecon">1</span>
+        <h3 class="mt-4 text-lg font-bold">Registra tu negocio</h3>
+        <p class="mt-2 leading-relaxed text-ink-soft">Pon el nombre, tu WhatsApp, tu horario y los servicios con su precio y duración.</p>
       </li>
-      <li>
-        <span class="font-display text-6xl font-extrabold text-guayaba">2</span>
-        <h3 class="mt-3 text-lg font-bold">Comparte tu enlace</h3>
-        <p class="mt-2 leading-relaxed text-ink-soft">Ponlo en tu Instagram, tu estado de WhatsApp o un código QR en el local.</p>
+      <li class="border-t-4 border-guayaba pt-6">
+        <span class="font-display text-7xl font-extrabold leading-none text-guayaba">2</span>
+        <h3 class="mt-4 text-lg font-bold">Comparte tu enlace</h3>
+        <p class="mt-2 leading-relaxed text-ink-soft">Ponlo en tu Instagram o tu estado de WhatsApp, o imprime el código QR que te da el panel.</p>
       </li>
-      <li>
-        <span class="font-display text-6xl font-extrabold text-wa">3</span>
-        <h3 class="mt-3 text-lg font-bold">Recibe y confirma</h3>
-        <p class="mt-2 leading-relaxed text-ink-soft">Cada reserva te llega por WhatsApp y queda guardada en tu panel, sin horarios repetidos.</p>
+      <li class="border-t-4 border-wa pt-6">
+        <span class="font-display text-7xl font-extrabold leading-none text-wa">3</span>
+        <h3 class="mt-4 text-lg font-bold">Recibe y confirma</h3>
+        <p class="mt-2 leading-relaxed text-ink-soft">La reserva te llega por WhatsApp y queda en tu panel. Al confirmarla, le avisas al cliente con un toque.</p>
       </li>
     </ol>
   </section>
 
+  <!-- Todo lo que incluye: cada punto existe en la app -->
+  <section id="incluye" class="bg-ink text-white">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
+      <div>
+        <h2 class="section-title">Todo lo que necesitas para llenar tu agenda</h2>
+        <p class="mt-5 max-w-md text-lg leading-relaxed text-white/75">Sin hojas de papel ni mensajes perdidos. Esto es lo que ya funciona en WapPymes.</p>
+        <a href="admin.html" class="btn btn-mango mt-8">Crear mi enlace gratis</a>
+      </div>
+      <ul class="grid grid-cols-1 gap-x-10 gap-y-9 sm:grid-cols-2">
+        <li class="feature">
+          <span class="feature-icon bg-mango text-ink"><i class="fa-solid fa-link"></i></span>
+          <div><h3>Tu propio enlace</h3><p>Una página de reservas con el nombre de tu negocio, lista para compartir.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-guayaba text-ink"><i class="fa-regular fa-clock"></i></span>
+          <div><h3>Solo horas libres</h3><p>Pones tus días y tu horario; el cliente solo ve las horas que quedan disponibles.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-white text-ink"><i class="fa-solid fa-ban"></i></span>
+          <div><h3>Cero reservas repetidas</h3><p>Una hora reservada desaparece para los demás, y el sistema bloquea duplicados.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-wa text-white"><i class="fa-brands fa-whatsapp"></i></span>
+          <div><h3>Todo llega a tu WhatsApp</h3><p>El cliente te envía la reserva con servicio, fecha, hora y su teléfono.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-mango text-ink"><i class="fa-solid fa-table-list"></i></span>
+          <div><h3>Panel con estados</h3><p>Marca cada reserva como pendiente, confirmada o cancelada, con colores claros.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-guayaba text-ink"><i class="fa-regular fa-paper-plane"></i></span>
+          <div><h3>Aviso al cliente</h3><p>Un botón abre WhatsApp con el mensaje de confirmación o cancelación ya escrito.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-white text-ink"><i class="fa-solid fa-qrcode"></i></span>
+          <div><h3>Código QR para tu local</h3><p>Descárgalo e imprímelo para el mostrador o la puerta.</p></div>
+        </li>
+        <li class="feature">
+          <span class="feature-icon bg-wa text-white"><i class="fa-solid fa-tags"></i></span>
+          <div><h3>Servicios con precio</h3><p>Cada servicio muestra su precio en RD$ y cuánto dura.</p></div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <!-- Generador de enlace -->
   <section id="generator" class="bg-mango">
-    <div class="grid-cols-1 mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 py-24 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
       <div>
-        <h2 class="text-3xl font-bold leading-tight sm:text-4xl">Mira cómo quedaría tu enlace</h2>
-        <p class="mt-4 max-w-md text-lg leading-relaxed text-ink/80">Escribe el nombre de tu negocio y te mostramos la dirección que compartirías con tus clientes.</p>
+        <h2 class="section-title">Mira cómo quedaría tu enlace</h2>
+        <p class="mt-5 max-w-md text-lg leading-relaxed text-ink/80">Escribe el nombre de tu negocio y te mostramos la dirección que compartirías con tus clientes.</p>
       </div>
 
       <div class="rounded-[28px] bg-white p-6 shadow-[10px_10px_0_#101A4D] sm:p-8">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label for="generatorName" class="label">Nombre del negocio</label>
             <input type="text" id="generatorName" class="field" placeholder="Barbería El Estilo">
@@ -138,19 +200,19 @@ Hora: 10:30 a. m.<span class="bubble-time">10:02 ✓✓</span></div>
   </section>
 
   <!-- Demo: el cliente reserva -->
-  <section id="demo" class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-    <h2 class="max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">Así reserva tu cliente</h2>
-    <p class="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">Llena el formulario como si fueras un cliente. El mensaje de WhatsApp que se genera es exactamente lo que recibiría el negocio.</p>
+  <section id="demo" class="mx-auto max-w-6xl px-5 py-24 sm:px-8">
+    <h2 class="section-title max-w-2xl">Así reserva tu cliente</h2>
+    <p class="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">Llena el formulario como si fueras un cliente. El mensaje de WhatsApp que se genera es exactamente lo que recibiría el negocio.</p>
 
-    <div class="grid-cols-1 mt-12 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+    <div class="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-[1.1fr_0.9fr]">
       <form id="orderForm" class="space-y-5 rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label for="businessPhone" class="label">WhatsApp del negocio</label>
             <input type="tel" id="businessPhone" value="8094934339" class="field" placeholder="809 555 1234" required>
           </div>
           <div>
-            <label for="serviceName" class="label">Servicio</label>
+            <label for="serviceName" class="label">Servicio o producto</label>
             <select id="serviceName" class="field">
               <option value="Corte de pelo + Barba">Corte de pelo + barba (RD$500)</option>
               <option value="Manicure y Pedicure">Manicure y pedicure (RD$800)</option>
@@ -158,7 +220,7 @@ Hora: 10:30 a. m.<span class="bubble-time">10:02 ✓✓</span></div>
             </select>
           </div>
         </div>
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label for="orderDate" class="label">Fecha</label>
             <input type="date" id="orderDate" class="field" required>
@@ -190,21 +252,65 @@ Hora: 10:30 a. m.<span class="bubble-time">10:02 ✓✓</span></div>
     </div>
   </section>
 
-  <!-- Contacto -->
-  <section id="contacto" class="bg-ink text-white">
-    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-16 sm:px-8 md:flex-row md:items-center md:justify-between">
-      <div class="max-w-xl">
-        <h2 class="text-2xl font-bold leading-tight sm:text-3xl">¿Quieres probarlo en tu negocio?</h2>
-        <p class="mt-3 leading-relaxed text-white/75">Soy Freilyn y estoy construyendo WapPymes para las pymes dominicanas. Escríbeme y te ayudo a dejar tu enlace funcionando.</p>
+  <!-- Preguntas frecuentes -->
+  <section id="preguntas" class="border-t-2 border-malecon-soft bg-white">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
+      <h2 class="section-title">Preguntas frecuentes</h2>
+      <div class="faq">
+        <details>
+          <summary>¿Mis clientes tienen que descargar algo?</summary>
+          <p>No. Abren tu enlace en el navegador del celular, eligen servicio y hora, y listo.</p>
+        </details>
+        <details>
+          <summary>¿Cómo me llega la reserva?</summary>
+          <p>Se guarda en tu panel y, al terminar, se abre WhatsApp en el celular del cliente con un mensaje para ti que incluye servicio, fecha, hora y su teléfono.</p>
+        </details>
+        <details>
+          <summary>¿Dos clientes pueden reservar la misma hora?</summary>
+          <p>No. Cuando alguien reserva una hora, deja de aparecer para los demás, y el sistema rechaza cualquier reserva repetida.</p>
+        </details>
+        <details>
+          <summary>¿Puedo poner mi horario y mis días libres?</summary>
+          <p>Sí. En el panel marcas los días que atiendes, la hora de apertura y cierre, y cada cuánto tiempo das una cita.</p>
+        </details>
+        <details>
+          <summary>¿Cómo le aviso al cliente que confirmé su cita?</summary>
+          <p>En el panel cambias el estado de la reserva y tocas «Avisar». Se abre WhatsApp con el mensaje ya escrito para ese cliente.</p>
+        </details>
+        <details>
+          <summary>¿Sirve para pedidos de comida?</summary>
+          <p>Sí. El cliente elige el producto y la hora a la que lo quiere, y en la nota puede dejar su dirección o detalles del pedido.</p>
+        </details>
+        <details>
+          <summary>¿Cuánto cuesta?</summary>
+          <p>WapPymes está en fase de prueba y crear tu enlace no tiene costo.</p>
+        </details>
       </div>
-      <a href="mailto:freilynhernandes472@gmail.com" class="btn btn-mango shrink-0">
-        <i class="fa-solid fa-envelope"></i> Escribirle a Freilyn
-      </a>
     </div>
   </section>
 
-  <footer class="bg-ink py-6 text-center text-sm text-white/55">
-    <p>&copy; 2026 WapPymes. Reservas y pedidos por WhatsApp para pymes.</p>
+  <!-- Llamado final + contacto -->
+  <section id="contacto" class="relative overflow-hidden bg-malecon text-white">
+    <div aria-hidden="true" class="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-guayaba"></div>
+    <div class="relative mx-auto max-w-6xl px-5 py-24 text-center sm:px-8">
+      <h2 class="hero-title mx-auto max-w-4xl text-[2.2rem] sm:text-6xl">Tu próxima reserva puede llegar hoy</h2>
+      <p class="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/85">Crea tu cuenta, agrega tus servicios y comparte tu enlace. Te toma unos minutos.</p>
+      <div class="mt-10 flex flex-wrap justify-center gap-4">
+        <a href="admin.html" class="btn btn-mango px-7 py-4 text-lg">Crear mi enlace gratis</a>
+        <a href="mailto:freilynhernandes472@gmail.com" class="btn btn-ghost px-7 py-4 text-lg"><i class="fa-solid fa-envelope"></i> Escribirle a Freilyn</a>
+      </div>
+      <p class="mx-auto mt-8 max-w-md text-sm text-white/70">¿Tienes dudas? Soy Freilyn, estoy construyendo WapPymes para las pymes dominicanas y te ayudo a dejar tu enlace funcionando.</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 sm:flex-row sm:px-8">
+      <a href="index.html" class="brand text-base">
+        <span class="brand-mark h-8 w-8 text-base"><i class="fa-brands fa-whatsapp"></i></span>
+        WapPymes
+      </a>
+      <p>&copy; 2026 WapPymes. Reservas y pedidos por WhatsApp para pymes.</p>
+    </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
