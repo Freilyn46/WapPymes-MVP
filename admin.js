@@ -169,7 +169,7 @@
 
     // Logo en el centro, sobre un recuadro blanco
     if (QR_LOGO.complete && QR_LOGO.naturalWidth) {
-      const logoSize = Math.round(qrSize * 0.2);
+      const logoSize = Math.round(qrSize * 0.16);
       const pad = Math.round(logoSize * 0.14);
       const x = Math.round(offsetX + (qrSize - logoSize) / 2);
       const y = Math.round(offsetY + (qrSize - logoSize) / 2);
@@ -557,7 +557,7 @@
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerHTML = `
-      <img src="assets/logo-mark.svg" alt="" class="h-10 w-10 shrink-0">
+      <img src="assets/logo-mark.svg" alt="" class="h-8 w-8 shrink-0">
       <div class="min-w-0 flex-1">
         <p class="font-display text-sm font-bold text-mango">${escapeHtml(title)}</p>
         <p class="mt-1 text-sm leading-snug text-white/90">${escapeHtml(body)}</p>

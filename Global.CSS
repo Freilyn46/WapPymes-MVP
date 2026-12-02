@@ -38,7 +38,7 @@ h1, h2, h3, .font-display {
 
 /* Marca y estructura compartida por todas las páginas */
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-family: 'Unbounded', system-ui, sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
-.brand-mark { flex: none; width: 2.5rem; height: 2.5rem; }
+.brand-mark { flex: none; width: 2rem; height: 2rem; }
 .brand-accent { color: var(--mango); }
 .site-footer { background: var(--ink); color: rgba(255, 255, 255, 0.6); padding: 1.75rem 0; font-size: 0.875rem; }
 .site-footer .brand { color: #fff; }
@@ -297,6 +297,71 @@ h1, h2, h3, .font-display {
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .logo-pulse, .live-dot.is-live, .toast { animation: none; }
+}
+
+
+/* ===== Vida en la portada ===== */
+
+/* Subrayado que se dibuja bajo una palabra */
+.squiggle { position: relative; white-space: nowrap; }
+.squiggle::after {
+  content: ""; position: absolute; left: -0.04em; right: -0.04em; bottom: -0.12em; height: 0.3em;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 200 20%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M3 14C30 4 45 4 62 11S95 18 115 9 160 2 197 10%27 fill=%27none%27 stroke=%27%23FFB800%27 stroke-width=%276%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") no-repeat left center / 100% 100%;
+  clip-path: inset(0 100% 0 0); animation: draw-line 0.9s 0.5s ease-out forwards;
+}
+@keyframes draw-line { to { clip-path: inset(0 0 0 0); } }
+
+/* Destellos y puntos que flotan */
+.sparkle, .float-dot { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); pointer-events: none; }
+.sparkle { fill: var(--c); animation: twinkle 3.2s var(--d) ease-in-out infinite; }
+.float-dot { border-radius: 999px; background: var(--c); animation: bob 5s var(--d) ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(0.55) rotate(45deg); opacity: 0.55; } }
+@keyframes bob { 50% { transform: translateY(-14px); } }
+
+/* Teléfono que flota e insignia que gira */
+.phone-float { animation: bob-soft 6s ease-in-out infinite; }
+@keyframes bob-soft { 50% { transform: translateY(-10px); } }
+.spin-badge { position: absolute; z-index: 2; right: -2.4rem; top: -2.6rem; width: 6.5rem; height: 6.5rem; border-radius: 999px; background: var(--guayaba); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); display: grid; place-items: center; }
+.spin-badge svg { position: absolute; inset: 0; animation: spin 14s linear infinite; }
+.spin-badge text { font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; font-size: 11.5px; letter-spacing: 0.06em; fill: #fff; }
+.spin-badge img { width: 2.1rem; height: 2.1rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .sparkle, .float-dot { display: none; } }
+@media (max-width: 480px) { .spin-badge { right: -0.4rem; top: -2.2rem; width: 5.5rem; height: 5.5rem; } .spin-badge img { width: 1.75rem; height: 1.75rem; } }
+
+/* Cintas de rubros cruzadas */
+.ribbons { position: relative; overflow: hidden; padding: 2.75rem 0 2.25rem; margin-top: -1px; background: linear-gradient(to bottom, var(--malecon) 50%, transparent 50%); }
+.ribbon { border-block: 4px solid var(--ink); white-space: nowrap; }
+.ribbon-front { position: relative; z-index: 1; background: var(--mango); color: var(--ink); transform: rotate(-2deg); margin: 0 -2rem; box-shadow: 0 6px 0 var(--ink); }
+.ribbon-back { position: absolute; left: -2rem; right: -2rem; top: 50%; background: var(--guayaba); color: #fff; transform: translateY(-50%) rotate(4deg); }
+.ribbon-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.ribbon-reverse { animation-direction: reverse; animation-duration: 46s; }
+.ribbon:hover .ribbon-track { animation-play-state: paused; }
+.ribbon-track ul, .ribbon-track p { display: flex; align-items: center; flex: none; margin: 0; }
+.ribbon-front li { display: flex; align-items: center; gap: 0.7rem; padding: 0.85rem 1.4rem; font-family: "Unbounded", system-ui, sans-serif; font-weight: 800; font-size: clamp(1.05rem, 2.4vw, 1.5rem); }
+.ribbon-front li::after { content: "✦"; margin-left: 1.4rem; color: var(--guayaba); font-size: 1.1em; }
+.ribbon-emoji { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 999px; background: #fff; border: 3px solid var(--ink); font-size: 1.25rem; transform: rotate(var(--tilt)); transition: transform 0.25s ease; }
+.ribbon-front li:hover .ribbon-emoji { transform: rotate(0) scale(1.18); }
+.ribbon-back span { padding: 0.55rem 1.2rem; font-weight: 700; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.ribbon-back span::after { content: "●"; margin-left: 1.2rem; color: var(--mango); font-size: 0.7em; vertical-align: middle; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Pasos y funciones con respuesta al pasar el ratón */
+.step-card { transition: transform 0.25s ease; }
+.step-card:hover { transform: translateY(-6px); }
+.step-num { display: inline-block; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.step-card:hover .step-num { transform: rotate(-10deg) scale(1.12); }
+.feature-icon { transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.feature:hover .feature-icon { transform: rotate(-10deg) scale(1.12); }
+
+/* Aparición al hacer scroll (solo con JS; ver index.html) */
+.js .reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.6s ease var(--delay, 0ms), transform 0.6s ease var(--delay, 0ms); }
+.js .reveal.is-in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .squiggle::after { animation: none; clip-path: none; }
+  .sparkle, .float-dot, .phone-float, .spin-badge svg, .ribbon-track { animation: none; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
 }
 
 /* Estados de reserva */
