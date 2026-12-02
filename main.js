@@ -430,6 +430,7 @@
       document.getElementById('businessName').textContent = titleText;
       document.getElementById('businessMeta').textContent = metaText;
       document.getElementById('reservationStatus').textContent = statusText;
+      document.getElementById('serviceOptions').replaceChildren();
       form.querySelectorAll('input, select, textarea, button').forEach((control) => {
         control.disabled = true;
       });
@@ -460,6 +461,7 @@
         return;
       }
 
+      document.title = `Reserva en ${business.name || 'tu negocio'} | WapPymes`;
       document.getElementById('businessName').textContent = business.name || 'Mi negocio';
       const hours = getBusinessHours(business);
       let scheduleText = `Atiende ${describeDays(hours.days)}, de ${formatTime12(hours.open)} a ${formatTime12(hours.close)}`;
@@ -469,21 +471,13 @@
         : `${scheduleText} Elige tu servicio y una hora libre.`;
       document.getElementById('businessPhone').value = business.whatsapp_phone || '';
 
-      const serviceSelect = document.getElementById('serviceName');
       const { data: services, error: servicesError } = await window.SB.getServices(business.id);
       if (servicesError) throw servicesError;
 
-      serviceSelect.replaceChildren(new Option('Sin servicio específico', ''));
-      (services || []).forEach((service) => {
-        const details = [
-          service.price !== null && service.price !== undefined ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '',
-          service.duration_minutes ? `${service.duration_minutes} min` : ''
-        ].filter(Boolean).join(' · ');
-        const option = new Option(details ? `${service.name} (${details})` : service.name, service.id);
-        option.dataset.name = service.name;
-        serviceSelect.append(option);
-      });
-
+      const serviceStep = document.getElementById('serviceStep');
+      const serviceOptions = document.getElementById('serviceOptions');
+      const dateOptions = document.getElementById('dateOptions');
+      const timeOptions = document.getElementById('timeOptions');
       const preview = document.getElementById('previewMessage');
       const customerNameInput = document.getElementById('clientName');
       const customerPhoneInput = document.getElementById('clientPhone');
@@ -492,38 +486,71 @@
       const customerMessageInput = document.getElementById('clientMessage');
       const reservationStatus = document.getElementById('reservationStatus');
       const submitButton = form.querySelector('button[type="submit"]');
+      const hasServices = Boolean(services?.length);
+      // Sin servicios en el negocio no hay nada que elegir: se oculta el paso y los demás se renumeran.
+      const selection = { serviceId: '', serviceChosen: !hasServices };
 
-      const todayString = localDateString();
-      orderDateInput.min = todayString;
-      const maxDate = new Date();
-      maxDate.setDate(maxDate.getDate() + 60);
-      orderDateInput.max = localDateString(maxDate);
-
-      // Primer día con horas libres a partir de hoy
-      const firstOpen = new Date();
-      for (let i = 0; i < 14; i += 1) {
-        const candidate = localDateString(firstOpen);
-        if (buildSlots(hours, candidate).length) {
-          orderDateInput.value = candidate;
-          break;
-        }
-        firstOpen.setDate(firstOpen.getDate() + 1);
+      // Paso 1: servicios como tarjetas
+      if (hasServices) {
+        const cards = services.map((service) => ({
+          id: String(service.id),
+          name: service.name,
+          price: service.price !== null && service.price !== undefined ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '',
+          meta: [service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · ')
+        }));
+        cards.push({ id: '', name: 'Otro servicio', price: '', meta: 'Cuéntale al negocio en la nota qué necesitas.' });
+        serviceOptions.innerHTML = cards.map((card) => `
+          <label class="choice">
+            <input type="radio" name="service" value="${escapeHtml(card.id)}">
+            <span class="choice-body">
+              <span class="flex items-baseline justify-between gap-3"><strong>${escapeHtml(card.name)}</strong>${card.price ? `<span class="shrink-0 font-bold text-malecon">${escapeHtml(card.price)}</span>` : ''}</span>
+              ${card.meta ? `<span class="mt-0.5 block text-sm text-ink-soft">${escapeHtml(card.meta)}</span>` : ''}
+            </span>
+          </label>`).join('');
+      } else {
+        serviceStep.classList.add('hidden');
       }
+      serviceOptions.addEventListener('change', (event) => {
+        if (event.target.name !== 'service') return;
+        selection.serviceId = event.target.value;
+        selection.serviceChosen = true;
+        updatePreview();
+      });
 
+      // Paso 2: los próximos días con horas libres, como botones
+      const dates = [];
+      const cursor = new Date();
+      for (let offset = 0; offset < 60 && dates.length < 21; offset += 1) {
+        const value = localDateString(cursor);
+        if (buildSlots(hours, value).length) dates.push({ value, offset, date: new Date(cursor) });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      const shortText = (date, options) => date.toLocaleDateString('es-DO', options).replace('.', '');
+      dateOptions.innerHTML = dates.length ? dates.map(({ value, offset, date }) => `
+        <label class="choice shrink-0">
+          <input type="radio" name="date" value="${value}">
+          <span class="choice-body w-[5rem] px-1 py-2.5 text-center">
+            <span class="block text-xs font-bold uppercase text-ink-soft">${offset === 0 ? 'Hoy' : offset === 1 ? 'Mañana' : escapeHtml(shortText(date, { weekday: 'short' }))}</span>
+            <span class="block font-display text-xl font-bold">${date.getDate()}</span>
+            <span class="block text-xs text-ink-soft">${escapeHtml(shortText(date, { month: 'short' }))}</span>
+          </span>
+        </label>`).join('') : '<p class="rounded-2xl bg-cal p-4 text-sm text-ink-soft">Este negocio no tiene horas disponibles en los próximos días.</p>';
+
+      // Paso 3: horas libres del día elegido, como botones
       let slotsRequest = 0;
+      const showTimeMessage = (text) => {
+        timeOptions.innerHTML = `<p class="col-span-full rounded-2xl bg-cal p-4 text-sm text-ink-soft">${escapeHtml(text)}</p>`;
+      };
       const refreshSlots = async () => {
         const date = orderDateInput.value;
         const requestId = ++slotsRequest;
-        const setOptions = (placeholder, slots = []) => {
-          orderTimeInput.replaceChildren(new Option(placeholder, ''));
-          slots.forEach((time) => orderTimeInput.append(new Option(formatTime12(time), time)));
-          orderTimeInput.disabled = !slots.length;
-        };
-        if (!date) return setOptions('Elige primero una fecha');
-        if (!hours.days.includes(isoDay(date))) {
-          return setOptions(`Cerrado ese día (atiende ${describeDays(hours.days)})`);
+        orderTimeInput.value = '';
+        if (!date) {
+          showTimeMessage('Elige primero un día.');
+          updatePreview();
+          return;
         }
-        setOptions('Buscando horas libres...');
+        showTimeMessage('Buscando horas libres...');
         let taken = [];
         try {
           const { data, error } = await window.SB.getTakenSlots(business.id, date);
@@ -534,82 +561,106 @@
         }
         if (requestId !== slotsRequest) return;
         const slots = buildSlots(hours, date, taken);
-        setOptions(slots.length ? 'Elige una hora' : 'No quedan horas libres ese día', slots);
+        if (!slots.length) {
+          showTimeMessage('Ya no quedan horas libres ese día. Prueba con otro día.');
+        } else {
+          timeOptions.innerHTML = slots.map((time) => `
+            <label class="choice">
+              <input type="radio" name="time" value="${time}">
+              <span class="choice-body whitespace-nowrap px-1 py-2.5 text-center text-sm font-semibold sm:text-base">${formatTime12(time)}</span>
+            </label>`).join('');
+        }
         updatePreview();
       };
-      orderDateInput.addEventListener('change', refreshSlots);
+      dateOptions.addEventListener('change', (event) => {
+        if (event.target.name !== 'date') return;
+        orderDateInput.value = event.target.value;
+        refreshSlots();
+      });
+      timeOptions.addEventListener('change', (event) => {
+        if (event.target.name !== 'time') return;
+        orderTimeInput.value = event.target.value;
+        updatePreview();
+      });
 
-      const updatePreview = () => {
-        const selectedService = services?.find((service) => String(service.id) === serviceSelect.value);
-        const payload = {
-          service: selectedService?.name || 'Sin servicio específico',
+      const selectedService = () => (services || []).find((service) => String(service.id) === selection.serviceId);
+
+      function updatePreview() {
+        preview.textContent = getReservationMessage({
+          service: selectedService()?.name || (selection.serviceChosen && hasServices ? 'Otro servicio' : 'Por elegir'),
           client: customerNameInput.value || 'Cliente',
           customerPhone: customerPhoneInput.value || 'No indicado',
-          date: orderDateInput.value || 'Por confirmar',
-          time: orderTimeInput.value || 'Por confirmar',
+          date: orderDateInput.value || 'Por elegir',
+          time: orderTimeInput.value || 'Por elegir',
           detail: customerMessageInput.value || '',
           businessName: business.name || 'Mi negocio'
-        };
-        preview.textContent = getReservationMessage(payload);
-      };
+        });
+      }
 
-      serviceSelect.addEventListener('change', updatePreview);
-      customerNameInput.addEventListener('input', updatePreview);
-      customerPhoneInput.addEventListener('input', updatePreview);
-      orderDateInput.addEventListener('input', updatePreview);
-      orderTimeInput.addEventListener('change', updatePreview);
-      customerMessageInput.addEventListener('input', updatePreview);
+      [customerNameInput, customerPhoneInput, customerMessageInput].forEach((input) => input.addEventListener('input', updatePreview));
+
+      // Primer día disponible seleccionado de entrada
+      const firstDate = dateOptions.querySelector('input[name="date"]');
+      if (firstDate) {
+        firstDate.checked = true;
+        orderDateInput.value = firstDate.value;
+      }
       updatePreview();
       refreshSlots();
 
+      const remind = (message, element) => {
+        reservationStatus.textContent = message;
+        element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      document.getElementById('bookingAgain').addEventListener('click', () => window.location.reload());
+
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const phone = document.getElementById('businessPhone').value;
-        const selectedService = services?.find((service) => String(service.id) === serviceSelect.value);
+        const service = selectedService();
         const customerName = customerNameInput.value.trim();
         const customerPhone = normalizePhone(customerPhoneInput.value);
-        const message = getReservationMessage({
-          service: selectedService?.name || 'Sin servicio específico',
-          date: orderDateInput.value,
-          time: orderTimeInput.value,
-          client: customerName || 'Cliente',
-          customerPhone,
-          detail: customerMessageInput.value.trim(),
-          businessName: business.name || 'Mi negocio'
-        });
+        const date = orderDateInput.value;
+        const time = orderTimeInput.value;
 
-        if (!customerName || !customerPhone || !orderDateInput.value || !orderTimeInput.value) {
-          reservationStatus.textContent = 'Completa tu nombre, teléfono, fecha y una hora libre antes de continuar.';
-          return;
-        }
-        if (!/^\d{10,15}$/.test(customerPhone)) {
-          reservationStatus.textContent = 'Escribe un teléfono válido con código de país.';
-          return;
+        if (!selection.serviceChosen) return remind('Elige un servicio para continuar.', serviceStep);
+        if (!date || !time) return remind('Elige un día y una hora libre.', timeOptions);
+        if (!customerName || !customerPhone) return remind('Escribe tu nombre y tu teléfono.', customerNameInput);
+        if (!/^\d{10,15}$/.test(customerPhone)) return remind('Escribe un teléfono válido, con código de país si no es de RD.', customerPhoneInput);
+        if (new Date(`${date}T${time}`) < new Date()) {
+          refreshSlots();
+          return remind('Esa hora ya pasó. Elige otra.', timeOptions);
         }
 
-        if (new Date(`${orderDateInput.value}T${orderTimeInput.value}`) < new Date()) {
-          reservationStatus.textContent = 'Esa fecha y hora ya pasaron. Elige un horario futuro.';
-          return;
-        }
-
-        const cleanPhone = normalizePhone(phone);
+        const cleanPhone = normalizePhone(document.getElementById('businessPhone').value);
         if (!isValidWhatsAppPhone(cleanPhone)) {
           reservationStatus.textContent = 'Este negocio no tiene un número de WhatsApp configurado.';
           return;
         }
 
+        const message = getReservationMessage({
+          service: service?.name || (hasServices ? 'Otro servicio' : 'Sin servicio específico'),
+          date,
+          time,
+          client: customerName,
+          customerPhone,
+          detail: customerMessageInput.value.trim(),
+          businessName: business.name || 'Mi negocio'
+        });
+
         if (submitButton) submitButton.disabled = true;
+        // Se abre antes de esperar a Supabase para que el navegador no lo bloquee.
         const whatsappWindow = window.open('about:blank', '_blank');
         reservationStatus.textContent = 'Guardando tu reserva...';
         let bookingError = null;
         try {
           ({ error: bookingError } = await window.SB.createBooking({
             business_id: business.id,
-            service_id: selectedService?.id || null,
+            service_id: service?.id || null,
             customer_name: customerName,
             customer_phone: customerPhone,
-            requested_date: orderDateInput.value,
-            requested_time: orderTimeInput.value,
+            requested_date: date,
+            requested_time: time,
             detail: customerMessageInput.value.trim() || null,
           }));
         } catch (error) {
@@ -617,24 +668,26 @@
         }
         if (bookingError) {
           console.error(bookingError);
-          reservationStatus.textContent = bookingError.code === '23505'
-            ? 'Alguien acaba de reservar esa hora. Elige otra.'
-            : bookingError.code === '42501'
-              ? 'Esa hora está fuera del horario del negocio. Elige otra.'
-              : 'No se pudo guardar la reserva. Revisa tu conexión e inténtalo de nuevo.';
           whatsappWindow?.close();
           if (submitButton) submitButton.disabled = false;
           refreshSlots();
+          remind(bookingError.code === '23505'
+            ? 'Alguien acaba de reservar esa hora. Elige otra.'
+            : bookingError.code === '42501'
+              ? 'Esa hora está fuera del horario del negocio. Elige otra.'
+              : 'No se pudo guardar la reserva. Revisa tu conexión e inténtalo de nuevo.', timeOptions);
           return;
         }
 
-        const encodedMessage = encodeURIComponent(message);
-        reservationStatus.textContent = 'Reserva guardada. Abriendo WhatsApp para enviarle el mensaje al negocio...';
-        if (submitButton) submitButton.disabled = false;
-        refreshSlots();
-        const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
+        const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
-        else window.location.href = whatsappUrl;
+        preview.textContent = message;
+        form.classList.add('hidden');
+        document.getElementById('bookingDoneSummary').textContent = `${service?.name || 'Tu cita'} · ${formatLongDate(date)}, ${formatTime12(time)}`;
+        document.getElementById('bookingDoneWhatsapp').href = whatsappUrl;
+        const done = document.getElementById('bookingDone');
+        done.classList.remove('hidden');
+        done.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     } catch (error) {
       console.error(error);
@@ -642,6 +695,7 @@
       const title = document.getElementById('businessName');
       if (status) status.textContent = 'No pudimos cargar este negocio. Intenta abrir el enlace nuevamente.';
       if (title) title.textContent = 'No se pudo cargar el negocio';
+      document.getElementById('serviceOptions')?.replaceChildren();
       form.querySelectorAll('input, select, textarea, button').forEach((control) => {
         control.disabled = true;
       });

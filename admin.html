@@ -69,6 +69,16 @@
         </div>
       </div>
 
+      <!-- Guía para dejar el negocio listo; se oculta al completar los pasos -->
+      <section id="setupGuide" class="hidden rounded-[28px] bg-mango p-6 sm:p-8">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-xl font-bold">Deja tu negocio listo para recibir reservas</h2>
+          <p id="setupProgress" class="text-sm font-bold"></p>
+        </div>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/60"><div id="setupBar" class="h-full rounded-full bg-ink transition-all" style="width: 0"></div></div>
+        <ol id="setupSteps" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></ol>
+      </section>
+
       <!-- Enlace de reservas: lo que el dueño comparte con sus clientes -->
       <section id="linkCard" class="relative hidden overflow-hidden rounded-[28px] bg-malecon p-6 text-white shadow-[8px_8px_0_#FFB800] sm:p-8">
         <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-malecon-dark"></div>
@@ -90,19 +100,20 @@
       </section>
 
       <!-- Reservas primero: es lo que el dueño revisa cada día -->
-      <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+      <section id="sectionBookings" class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-bold">Reservas</h2>
-            <p id="bookingSummary" class="text-sm text-ink-soft">Cambia el estado de cada reserva cuando la confirmes o la canceles.</p>
+            <p id="bookingSummary" class="text-sm text-ink-soft">Confirma o cancela cada reserva y avísale al cliente por WhatsApp.</p>
           </div>
           <button id="refreshBookings" class="btn btn-line px-4 py-2 text-sm"><i class="fa-solid fa-rotate"></i> Actualizar</button>
         </div>
-        <div id="bookingsList" class="mt-6 overflow-x-auto"></div>
+        <div id="bookingTabs" class="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar reservas"></div>
+        <div id="bookingsList" class="mt-5 space-y-3"></div>
       </section>
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <section id="sectionBusiness" class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
           <h2 class="text-xl font-bold">Datos del negocio</h2>
           <form id="businessForm" class="mt-6 space-y-4">
             <div>
@@ -125,7 +136,7 @@
           </form>
         </section>
 
-        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <section id="sectionServices" class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
           <h2 class="text-xl font-bold">Servicios</h2>
           <div class="mt-5 rounded-2xl bg-cal p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -161,7 +172,7 @@
       </div>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <section id="sectionHours" class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
           <h2 class="text-xl font-bold">Horario de atención</h2>
           <p class="mt-1 text-sm text-ink-soft">Tus clientes solo podrán elegir horas libres dentro de este horario.</p>
           <form id="hoursForm" class="mt-6 space-y-5">
@@ -203,7 +214,7 @@
           </form>
         </section>
 
-        <section class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
+        <section id="sectionQr" class="rounded-[28px] bg-white p-6 ring-2 ring-malecon-soft sm:p-8">
           <h2 class="text-xl font-bold">Código QR para tu local</h2>
           <p class="mt-1 text-sm text-ink-soft">Imprímelo y ponlo en el mostrador o la puerta. Al escanearlo, el cliente abre tu página de reservas.</p>
           <div id="qrBox" class="mt-6 flex flex-col items-center gap-5">

@@ -1,5 +1,5 @@
 (function () {
-  const state = { user: null, business: null, services: [] };
+  const state = { user: null, business: null, services: [], bookings: [], pinned: new Map(), bookingTab: null, publicUrl: null };
   const $ = (id) => document.getElementById(id);
   const REMEMBERED_EMAIL_KEY = 'wappymes.rememberedEmail';
 
@@ -204,10 +204,6 @@
     return `${label}${time ? `, ${String(time).slice(0, 5)}` : ''}`;
   }
 
-  function formatDate(value) {
-    return value ? new Date(value).toLocaleString('es-DO') : 'Sin fecha';
-  }
-
   function renderLinkCard(url, businessName) {
     state.publicUrl = url;
     $('linkCard').classList.toggle('hidden', !url);
@@ -226,11 +222,61 @@
     const button = $('copyPublicLink');
     try {
       await navigator.clipboard.writeText(state.publicUrl);
+      markSetup('shared');
       button.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
       setTimeout(() => { button.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar'; }, 2000);
     } catch (error) {
       showStatus('No se pudo copiar. Selecciona el enlace y cópialo manualmente.', true);
     }
+  }
+
+  // ---- Guía de primeros pasos ----
+  const setupKey = (name) => `wappymes.${name}.${state.business?.id}`;
+
+  function markSetup(name) {
+    if (!state.business) return;
+    localStorage.setItem(setupKey(name), '1');
+    renderGuide();
+  }
+
+  function renderGuide() {
+    const business = state.business;
+    const customHours = business && (
+      String(business.open_time).slice(0, 5) !== '09:00'
+      || String(business.close_time).slice(0, 5) !== '18:00'
+      || Number(business.slot_minutes) !== 30
+      || (business.open_days || []).join(',') !== '1,2,3,4,5,6'
+    );
+    const steps = [
+      { done: Boolean(business), title: 'Datos del negocio', text: 'Nombre y WhatsApp donde recibes las citas.', target: 'sectionBusiness', action: 'Completar' },
+      { done: state.services.length > 0, title: 'Tus servicios', text: 'Lo que tus clientes pueden reservar.', target: 'sectionServices', action: 'Agregar' },
+      { done: Boolean(business) && (customHours || localStorage.getItem(setupKey('hoursSaved')) === '1'), title: 'Tu horario', text: 'Los días y horas en que atiendes.', target: 'sectionHours', action: 'Revisar' },
+      { done: Boolean(business) && localStorage.getItem(setupKey('shared')) === '1', title: 'Comparte tu enlace', text: 'Envíalo a tus clientes o imprime el QR.', target: 'linkCard', action: 'Compartir' }
+    ];
+    const doneCount = steps.filter((step) => step.done).length;
+    const next = steps.findIndex((step) => !step.done);
+    $('setupGuide').classList.toggle('hidden', doneCount === steps.length);
+    $('setupProgress').textContent = `${doneCount} de ${steps.length} listos`;
+    $('setupBar').style.width = `${(doneCount / steps.length) * 100}%`;
+    $('setupSteps').innerHTML = steps.map((step, index) => `
+      <li>
+        <button type="button" data-goto="${step.target}" class="flex h-full w-full items-start gap-3 rounded-2xl bg-white p-4 text-left transition hover:-translate-y-0.5 ${index === next ? 'ring-4 ring-ink' : ''} ${step.done ? 'opacity-70' : ''}">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full font-bold ${step.done ? 'bg-wa text-white' : 'bg-cal'}">${step.done ? '<i class="fa-solid fa-check"></i>' : index + 1}</span>
+          <span>
+            <strong class="block">${step.title}</strong>
+            <span class="block text-sm text-ink-soft">${step.text}</span>
+            ${step.done ? '' : `<span class="mt-2 inline-block text-sm font-bold text-malecon">${step.action} →</span>`}
+          </span>
+        </button>
+      </li>`).join('');
+  }
+
+  function goToSection(id) {
+    let target = $(id);
+    if (!target || target.classList.contains('hidden')) target = $('sectionBusiness');
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const field = target.querySelector('input:not([type="checkbox"]), select, textarea, a.btn, button');
+    setTimeout(() => field?.focus({ preventScroll: true }), 400);
   }
 
   async function loadBusiness() {
@@ -242,10 +288,12 @@
       renderLinkCard(null);
       $('servicesList').innerHTML = emptyState('Guarda primero los datos del negocio y luego agrega tus servicios.');
       $('bookingsList').innerHTML = emptyState('Cuando guardes tu negocio y compartas el enlace, las reservas aparecerán aquí.');
+      $('bookingTabs').classList.add('hidden');
       renderHours(null);
       renderQr(null);
       state.services = [];
       renderPresets();
+      renderGuide();
       applyPrefill();
       return;
     }
@@ -269,6 +317,7 @@
     if (error) throw error;
     state.services = data;
     renderPresets();
+    renderGuide();
     $('servicesList').innerHTML = data.length ? data.map((service) => `
       <article class="flex items-center justify-between gap-3 rounded-2xl bg-cal p-4">
         <div><strong>${escapeHtml(service.name)}</strong><p class="mt-0.5 text-sm text-ink-soft">${escapeHtml([service.price !== null ? `RD$${Number(service.price).toLocaleString('es-DO')}` : '', service.duration_minutes ? `${service.duration_minutes} min` : '', service.description || ''].filter(Boolean).join(' · '))}</p></div>
@@ -279,25 +328,140 @@
     });
   }
 
+  // ---- Reservas: tarjetas agrupadas en pestañas ----
+  const BOOKING_TABS = [
+    { key: 'pending', label: 'Por confirmar', empty: '¡Todo al día! No tienes reservas por confirmar.' },
+    { key: 'upcoming', label: 'Próximas', empty: 'No tienes citas confirmadas para los próximos días.' },
+    { key: 'history', label: 'Pasadas y canceladas', empty: 'Aquí verás las citas que ya pasaron y las canceladas.' }
+  ];
+
+  function appointmentDate(booking) {
+    return new Date(`${booking.requested_date}T${String(booking.requested_time || '00:00').slice(0, 5)}`);
+  }
+
+  function bookingGroup(booking, now = new Date(), usePins = true) {
+    const pinned = usePins && state.pinned.get(String(booking.id));
+    if (pinned) return pinned;
+    const past = !booking.requested_date || appointmentDate(booking) < now;
+    if (booking.status === 'cancelled' || past) return 'history';
+    return booking.status === 'confirmed' ? 'upcoming' : 'pending';
+  }
+
+  function dayLabel(date) {
+    const day = new Date(`${date}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((day - today) / 86400000);
+    if (diff === 0) return 'Hoy';
+    if (diff === 1) return 'Mañana';
+    if (diff === -1) return 'Ayer';
+    return day.toLocaleDateString('es-DO', { weekday: 'short' }).replace('.', '');
+  }
+
+  function bookingCard(booking, group) {
+    const day = booking.requested_date ? new Date(`${booking.requested_date}T00:00:00`) : null;
+    const note = bookingNote(booking.detail);
+    const firstName = String(booking.customer_name || '').split(' ')[0] || 'cliente';
+    const notifyUrl = booking.customer_phone ? `https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}` : '';
+    const badge = { pending: 'Pendiente', confirmed: 'Confirmada', cancelled: 'Cancelada' }[booking.status] || booking.status;
+    const notifyButton = (style) => notifyUrl
+      ? `<a class="btn ${style} px-4 py-2 text-sm" href="${notifyUrl}" target="_blank" rel="noopener" title="Abre WhatsApp con el mensaje para el cliente ya escrito"><i class="fa-brands fa-whatsapp"></i> Avisar a ${escapeHtml(firstName)}</a>`
+      : '';
+    const cancelLink = `<button type="button" data-set-status="cancelled" data-id="${booking.id}" class="px-2 py-1 text-sm font-semibold text-[#A3182B] hover:underline">Cancelar cita</button>`;
+
+    let actions = '';
+    let hint = '';
+    if (group !== 'history' && booking.status === 'pending') {
+      actions = `<button type="button" data-set-status="confirmed" data-id="${booking.id}" class="btn btn-wa px-4 py-2 text-sm"><i class="fa-solid fa-check"></i> Confirmar</button>
+        <button type="button" data-set-status="cancelled" data-id="${booking.id}" class="btn btn-line px-4 py-2 text-sm">Cancelar</button>`;
+    } else if (booking.status === 'confirmed' && group !== 'history') {
+      actions = `${notifyButton('btn-wa')}${cancelLink}`;
+      if (state.pinned.has(String(booking.id))) hint = 'Confirmada. Avísale al cliente por WhatsApp.';
+    } else {
+      actions = notifyButton('btn-line');
+      if (state.pinned.has(String(booking.id)) && booking.status === 'cancelled') hint = 'Cancelada. Avísale al cliente para que elija otra hora.';
+    }
+
+    return `
+      <article class="flex flex-col gap-4 rounded-2xl border-2 ${group === 'pending' ? 'border-mango' : 'border-cal'} p-4 sm:flex-row sm:items-center">
+        <div class="flex min-w-0 flex-1 gap-4">
+          <div class="flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-malecon-soft py-2 text-malecon">
+            ${day ? `<span class="text-xs font-bold uppercase">${escapeHtml(dayLabel(booking.requested_date))}</span>
+            <span class="font-display text-2xl font-bold leading-tight">${day.getDate()}</span>
+            <span class="text-xs font-semibold">${escapeHtml(day.toLocaleDateString('es-DO', { month: 'short' }).replace('.', ''))}</span>` : '<span class="text-xs font-bold">Sin fecha</span>'}
+          </div>
+          <div class="min-w-0">
+            <p class="flex flex-wrap items-center gap-2"><span class="font-display text-lg font-bold">${escapeHtml(to12h(booking.requested_time) || 'Sin hora')}</span><span class="status-${escapeHtml(booking.status)} rounded-full border-2 px-2 py-0.5 text-xs font-bold">${escapeHtml(badge)}</span></p>
+            <p class="mt-0.5"><strong>${escapeHtml(booking.customer_name)}</strong> <span class="text-ink-soft">· ${escapeHtml(booking.services?.name || 'Sin servicio')}</span></p>
+            ${booking.customer_phone ? `<a class="text-sm font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}
+            ${note ? `<p class="mt-2 whitespace-pre-line rounded-xl bg-cal px-3 py-2 text-sm text-ink-soft"><i class="fa-regular fa-note-sticky"></i> ${escapeHtml(note)}</p>` : ''}
+            ${hint ? `<p class="mt-2 text-sm font-semibold text-wa-dark"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(hint)}</p>` : ''}
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 sm:w-48 sm:flex-col sm:items-stretch">${actions}</div>
+      </article>`;
+  }
+
+  function renderBookings() {
+    const now = new Date();
+    const groups = { pending: [], upcoming: [], history: [] };
+    state.bookings.forEach((booking) => groups[bookingGroup(booking, now)].push(booking));
+    const byDate = (a, b) => appointmentDate(a) - appointmentDate(b);
+    groups.pending.sort(byDate);
+    groups.upcoming.sort(byDate);
+    groups.history.sort((a, b) => byDate(b, a));
+
+    // Los contadores muestran el estado real, aunque una tarjeta recién cambiada siga en su pestaña.
+    const counts = { pending: 0, upcoming: 0, history: 0 };
+    state.bookings.forEach((booking) => { counts[bookingGroup(booking, now, false)] += 1; });
+
+    if (!state.bookingTab) state.bookingTab = counts.pending ? 'pending' : 'upcoming';
+
+    $('bookingSummary').textContent = state.bookings.length
+      ? `${counts.pending} por confirmar · ${counts.upcoming} próxima${counts.upcoming === 1 ? '' : 's'}`
+      : 'Confirma o cancela cada reserva y avísale al cliente por WhatsApp.';
+
+    $('bookingTabs').classList.toggle('hidden', !state.bookings.length);
+    $('bookingTabs').innerHTML = BOOKING_TABS.map((tab) => {
+      const active = tab.key === state.bookingTab;
+      const count = counts[tab.key];
+      const countStyle = tab.key === 'pending' && count ? 'bg-mango text-ink' : active ? 'bg-white/20' : 'bg-white';
+      return `<button type="button" role="tab" aria-selected="${active}" data-tab="${tab.key}" class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ${active ? 'bg-ink text-white' : 'bg-cal text-ink hover:bg-malecon-soft'}">${tab.label}<span class="rounded-full px-2 text-xs ${countStyle}">${count}</span></button>`;
+    }).join('');
+
+    const list = groups[state.bookingTab];
+    const tab = BOOKING_TABS.find((item) => item.key === state.bookingTab);
+    $('bookingsList').innerHTML = !state.bookings.length
+      ? emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.')
+      : list.length ? list.map((booking) => bookingCard(booking, state.bookingTab)).join('') : emptyState(tab.empty);
+  }
+
   async function loadBookings() {
     if (!state.business) return;
     const { data, error } = await window.supabaseClient.from('bookings')
       .select('id, customer_name, customer_phone, requested_date, requested_time, detail, status, created_at, services(name)')
       .eq('business_id', state.business.id).order('created_at', { ascending: false });
     if (error) throw error;
-    const pending = data.filter((booking) => booking.status === 'pending').length;
-    $('bookingSummary').textContent = data.length
-      ? `${pending} pendiente${pending === 1 ? '' : 's'} de ${data.length} reserva${data.length === 1 ? '' : 's'}.`
-      : 'Cambia el estado de cada reserva cuando la confirmes o la canceles.';
-    $('bookingsList').innerHTML = data.length ? `<table class="w-full min-w-[780px] text-left text-sm"><thead><tr class="text-ink-faint"><th class="px-3 pb-3 font-semibold">Cliente</th><th class="px-3 pb-3 font-semibold">Servicio</th><th class="px-3 pb-3 font-semibold">Cita</th><th class="px-3 pb-3 font-semibold">Estado</th><th class="px-3 pb-3 font-semibold">Recibida</th><th class="px-3 pb-3 font-semibold"><span class="sr-only">Avisar</span></th></tr></thead><tbody>${data.map((booking) => `
-      <tr class="border-t-2 border-cal"><td class="p-3"><strong>${escapeHtml(booking.customer_name)}</strong>${booking.customer_phone ? `<br><a class="text-xs font-semibold text-wa hover:underline" href="https://wa.me/${escapeHtml(booking.customer_phone)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(booking.customer_phone)}</a>` : ''}</td><td class="p-3">${escapeHtml(booking.services?.name || 'Sin servicio')}${bookingNote(booking.detail) ? `<p class="mt-1 max-w-[16rem] whitespace-pre-line text-xs text-ink-soft"><i class="fa-regular fa-note-sticky"></i> ${escapeHtml(bookingNote(booking.detail))}</p>` : ''}</td><td class="p-3 font-semibold">${formatAppointment(booking.requested_date, booking.requested_time)}</td><td class="p-3"><select data-booking-status="${booking.id}" aria-label="Estado de la reserva de ${escapeHtml(booking.customer_name)}" class="status-${escapeHtml(booking.status)} rounded-full border-2 px-3 py-1 font-semibold"><option ${booking.status === 'pending' ? 'selected' : ''} value="pending">Pendiente</option><option ${booking.status === 'confirmed' ? 'selected' : ''} value="confirmed">Confirmada</option><option ${booking.status === 'cancelled' ? 'selected' : ''} value="cancelled">Cancelada</option></select></td><td class="p-3 text-xs text-ink-faint">${formatDate(booking.created_at)}</td><td class="p-3">${booking.customer_phone ? `<a class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-wa px-3 py-1.5 text-xs font-bold text-white hover:bg-wa-dark" href="https://wa.me/${escapeHtml(booking.customer_phone)}?text=${encodeURIComponent(customerNotice(booking))}" target="_blank" rel="noopener" title="Abre WhatsApp con un mensaje para el cliente según el estado"><i class="fa-brands fa-whatsapp"></i> Avisar</a>` : ''}</td></tr>`).join('')}</tbody></table>` : emptyState('Todavía no tienes reservas. Comparte tu enlace para recibir la primera.');
-    document.querySelectorAll('[data-booking-status]').forEach((select) => {
-      select.addEventListener('change', async () => {
-        select.className = select.className.replace(/status-\w+/, `status-${select.value}`);
-        await updateBookingStatus(select.dataset.bookingStatus, select.value);
-        await loadBookings().catch((error) => console.error(error));
-      });
-    });
+    state.bookings = data;
+    state.pinned.clear();
+    renderBookings();
+  }
+
+  async function setBookingStatus(id, status) {
+    const booking = state.bookings.find((item) => String(item.id) === String(id));
+    if (!booking) return;
+    if (status === 'cancelled' && !confirm(`¿Cancelar la cita de ${booking.customer_name}?`)) return;
+    const group = bookingGroup(booking);
+    const { error } = await window.supabaseClient.from('bookings').update({ status }).eq('id', id);
+    if (error) {
+      console.error(error);
+      showStatus('No se pudo actualizar la reserva. Inténtalo de nuevo.', true);
+      return;
+    }
+    // La tarjeta se queda en la pestaña actual para que el dueño pueda avisar al cliente enseguida.
+    state.pinned.set(String(id), group);
+    booking.status = status;
+    renderBookings();
   }
 
   async function deleteService(id) {
@@ -308,14 +472,6 @@
       return showStatus('No se pudo eliminar el servicio. Inténtalo de nuevo.', true);
     }
     await loadServices();
-  }
-
-  async function updateBookingStatus(id, status) {
-    const { error } = await window.supabaseClient.from('bookings').update({ status }).eq('id', id);
-    if (error) {
-      console.error(error);
-      showStatus('No se pudo actualizar la reserva. Inténtalo de nuevo.', true);
-    }
   }
 
   function escapeHtml(value) {
@@ -431,6 +587,7 @@
         return showStatus('No se pudo guardar el horario. Si acabas de actualizar la app, ejecuta de nuevo supabase-schema.sql en Supabase.', true);
       }
       if (data?.[0]) state.business = data[0];
+      markSetup('hoursSaved');
       showStatus('Horario guardado. Tu página ya muestra solo horas dentro de este horario.');
     });
     $('downloadQr').addEventListener('click', () => {
@@ -438,6 +595,7 @@
       link.download = `qr-${state.business?.slug_url || 'wappymes'}.png`;
       link.href = $('qrCanvas').toDataURL('image/png');
       link.click();
+      markSetup('shared');
     });
     $('serviceForm').addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -455,6 +613,29 @@
       showStatus('Servicio agregado.');
     });
     $('copyPublicLink').addEventListener('click', copyPublicLink);
+    $('sharePublicLinkWa').addEventListener('click', () => markSetup('shared'));
+    $('setupSteps').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-goto]');
+      if (button) goToSection(button.dataset.goto);
+    });
+    $('bookingTabs').addEventListener('click', (event) => {
+      const tab = event.target.closest('[data-tab]');
+      if (!tab) return;
+      state.bookingTab = tab.dataset.tab;
+      state.pinned.clear();
+      renderBookings();
+    });
+    $('bookingsList').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-set-status]');
+      if (!button) return;
+      button.disabled = true;
+      setBookingStatus(button.dataset.id, button.dataset.setStatus)
+        .catch((error) => {
+          console.error(error);
+          showStatus('No se pudo actualizar la reserva. Inténtalo de nuevo.', true);
+        })
+        .finally(() => { button.disabled = false; });
+    });
     $('addAllPresets').addEventListener('click', () => {
       addAllPresets().catch((error) => {
         console.error(error);
